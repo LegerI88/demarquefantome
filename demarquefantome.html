@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Fantôme de la Démarque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE : jeu d'arcade d'un magasin, drôle et exigeant, consignes courtes pour des élèves de CAP.
+   IDEA : la « borne équipier » du magasin fictif Prix Éclair, au matin du Black Friday.
+   PICTURE : chaque zone du magasin dessinée en grand, à fouiller à la souris.
+   COLOUR and TYPE : jaune Prix Éclair, encre prune, rouge alerte ; Fredoka pour les titres, Atkinson Hyperlegible pour lire facilement.
+   LAYOUT : décor à gauche, borne équipier à droite ; tout s'empile sous 920 px. */
+:root{--y:#ffd23f;--r:#e63946;--ink:#231a2e;--muted:#574d63;--ok:#13856a;--zc:#e63946;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--y);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Fredoka,"Atkinson Hyperlegible",system-ui,sans-serif;line-height:1.1;margin:0 0 .4em}
+h2{font-size:24px}h3{font-size:19px}
+p{margin:.4em 0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px max(2vw,12px);background:var(--ink);color:#fff}
+.logo{display:flex;align-items:center;gap:8px;font:700 22px Fredoka,sans-serif;margin-right:auto}
+.logo svg{width:34px;height:34px}
+.tw{position:relative}
+.timer{font:700 28px/1 Fredoka,sans-serif;background:#fff;color:var(--ink);padding:7px 14px;border-radius:12px;font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-block}
+.timer.low{background:var(--r);color:#fff}
+.timer.late{background:var(--r);color:#fff;animation:blink 1s steps(2) infinite}
+.malus{position:absolute;right:0;top:100%;font:700 18px Fredoka,sans-serif;color:#fff;background:var(--r);padding:2px 8px;border-radius:8px;animation:drop 1.4s forwards;pointer-events:none;z-index:5;white-space:nowrap}
+.carnet{display:flex;gap:4px;align-items:center}
+.carnet b{font:600 14px Fredoka,sans-serif;margin-right:4px}
+.slot{width:30px;height:40px;border-radius:8px;border:3px dashed #ffffff70;display:grid;place-items:center;font:700 22px Fredoka,sans-serif;color:#fff}
+.slot.on{border-style:solid;background:#fff;animation:pop .4s}
+.chip{display:flex;align-items:center;gap:6px;font:600 15px Fredoka,sans-serif;white-space:nowrap}
+.coin{width:20px;height:20px;border-radius:50%;background:#ffc300;border:2px solid #b8860b;display:inline-block}
+.save{font-size:13px;color:#d9d2e3;white-space:nowrap}
+.btn{font:600 16px Fredoka,sans-serif;min-height:44px;padding:8px 16px;border-radius:12px;border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid #3a86ff;outline-offset:2px}
+.btn.p{background:var(--r);color:#fff}
+.btn.g{background:var(--ok);color:#fff}
+.btn.b{background:#2f6fdf;color:#fff}
+.btn.s{min-height:38px;padding:5px 12px;font-size:15px;box-shadow:0 3px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.top .btn{border-color:#fff;box-shadow:0 3px 0 #000}
+.map{display:flex;gap:8px;overflow-x:auto;padding:12px max(2vw,12px) 10px}
+.tab{flex:none;display:flex;align-items:center;gap:6px;font:600 15px Fredoka,sans-serif;padding:7px 12px;min-height:44px;border-radius:12px;border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.tab i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.tab.cur{background:var(--ink);color:#fff}
+.tab.lock{opacity:.5;cursor:not-allowed;border-style:dashed}
+.tab.done::after{content:"✓";color:var(--ok);font-weight:700}
+.tab.cur.done::after{color:#7dffcf}
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:14px;padding:0 max(2vw,12px) 24px;align-items:start}
+@media(max-width:920px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:#fff;border:3px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 6px 0 var(--ink)}
+.zonebar{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 14px;background:var(--zc);color:#fff;font:600 18px Fredoka,sans-serif;flex-wrap:wrap}
+.zonebar small{font:400 14px "Atkinson Hyperlegible",sans-serif;opacity:.92}
+#scene svg{display:block;width:100%;height:auto}
+#scene.enter svg{animation:fadein .35s}
+.tip{padding:8px 14px;font-size:14px;color:var(--muted);border-top:2px solid #eee}
+.term{background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 6px 0 var(--ink);padding:16px}
+.termhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.termhead>span{font:600 14px Fredoka,sans-serif;background:var(--zc);color:#fff;padding:3px 10px;border-radius:99px}
+.steps{padding-left:22px;margin:.4em 0}
+.steps li{margin:3px 0}
+.box{border:2px solid var(--ink);border-radius:12px;padding:10px 12px;margin:10px 0;background:#f7f4fb}
+.box.win{background:#dcf7ec;border-color:var(--ok)}
+.box.hint{background:#fff6d1;border-color:#c99a00}
+.box.rule{background:#e8f1ff;border-color:#3a86ff}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input,select{font:16px "Atkinson Hyperlegible",sans-serif;min-height:44px;padding:8px 12px;border:3px solid var(--ink);border-radius:10px;width:100%;background:#fff;color:var(--ink)}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px;min-height:44px;font:16px/1.4 "Atkinson Hyperlegible",sans-serif;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}
+.opt:hover{background:#fff6d1}
+.opt.sel{background:var(--ink);color:#fff}
+.bad{border-color:var(--r)!important;background:#ffe5e7!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.list{list-style:none;padding:0;margin:8px 0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #ccc}
+.tag{font:600 13px Fredoka,sans-serif;padding:2px 8px;border-radius:99px;background:#eee;white-space:nowrap}
+.tag.ok{background:#c9f2e2;color:#0b5c48}.tag.no{background:#ffd5d9;color:#8f1220}.tag.bl{background:#d6e6ff;color:#163f8a}
+.meter{height:14px;border:2px solid var(--ink);border-radius:99px;overflow:hidden;background:#fff}
+.meter i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.say{background:#f1eefa;border-radius:14px 14px 14px 4px;padding:10px 12px;margin:8px 0;font-style:italic}
+table.mini{width:100%;border-collapse:collapse;font-size:15px}
+table.mini th,table.mini td{border-bottom:1px solid #ddd;padding:5px 4px;text-align:left;vertical-align:middle}
+table.mini input,table.mini select{min-height:40px;padding:6px 8px}
+table.mini td.q{width:92px}
+.money{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.money .btn{padding:6px 4px;font-size:15px}
+.hot{cursor:pointer}
+.hot:hover{filter:brightness(1.05)}
+.pulse{animation:pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.float{animation:float 3s ease-in-out infinite}
+.overlay{position:fixed;inset:0;background:#231a2ed9;display:grid;place-items:center;z-index:50;padding:14px}
+.modal{background:#fff;border:3px solid var(--ink);border-radius:18px;max-width:660px;width:100%;max-height:92vh;overflow:auto;padding:20px;box-shadow:0 8px 0 #000;animation:pop .25s}
+.modal.wide{max-width:900px}
+.modal .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
+.doc{border:2px solid #333;border-radius:6px;padding:12px;background:#fffef8;font-size:15px}
+.doc table{width:100%;border-collapse:collapse;margin:8px 0}
+.doc th,.doc td{border:1px solid #888;padding:5px 7px;text-align:left}
+.doc td.n,.doc th.n{text-align:right;font-variant-numeric:tabular-nums}
+.fict{font-size:13px;color:var(--muted)}
+.big{font:700 40px/1 Fredoka,sans-serif;text-align:center;margin:10px 0}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;z-index:70;max-width:min(560px,92vw);text-align:center;animation:pop .25s;box-shadow:0 5px 0 #000}
+.toast.ok{background:var(--ok)}.toast.no{background:var(--r)}
+.ghostmsg{position:fixed;left:16px;bottom:16px;display:flex;gap:8px;align-items:flex-end;z-index:60;max-width:min(470px,92vw);animation:slidein .4s;cursor:pointer}
+.ghostmsg svg{width:76px;flex:none}
+.ghostmsg .float{order:-1}
+.bubble{background:#fff;border:3px solid var(--ink);border-radius:16px 16px 16px 4px;padding:10px 14px;font-weight:700;animation:glitch .5s}
+.bubble small{display:block;font:600 13px Fredoka,sans-serif;color:#7b2cbf}
+.calc{max-width:300px;margin:0 auto}
+.calc .disp{font:700 28px/1 Fredoka,sans-serif;text-align:right;border:3px solid var(--ink);border-radius:10px;padding:12px;margin-bottom:8px;background:#e9f5e1;min-height:56px;overflow-x:auto;white-space:nowrap}
+.calc .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.calc .keys .btn{padding:6px;font-size:20px}
+.order .btn{display:block;width:100%;text-align:left;margin:6px 0}
+.intro h1{font-size:clamp(30px,5vw,46px);text-wrap:balance}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}.timer{font-size:22px}.carnet .slot{width:24px;height:34px;font-size:18px}}
+.endstage{position:relative;height:150px;border-radius:12px;overflow:hidden;background:linear-gradient(#ffd23f,#ffb703);border:3px solid var(--ink);margin-bottom:12px;display:grid;place-items:center;font:700 30px Fredoka,sans-serif;text-align:center}
+.shutter{position:absolute;inset:0;background:repeating-linear-gradient(#a7afb7 0 16px,#7f8890 16px 20px);animation:up 2.6s 0.4s ease-in forwards}
+.conf{position:fixed;top:-20px;width:10px;height:16px;z-index:80;animation:fall linear forwards;pointer-events:none}
+pre.bilan{white-space:pre-wrap;font:14px/1.45 ui-monospace,Consolas,monospace;background:#f6f6f6;border-radius:10px;padding:12px;max-height:280px;overflow:auto}
+.shake{animation:shake .4s}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes float{50%{transform:translateY(-12px)}}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+@keyframes fadein{from{opacity:0;transform:translateX(12px)}}
+@keyframes slidein{from{transform:translateX(-120%)}}
+@keyframes drop{to{transform:translateY(16px);opacity:0}}
+@keyframes glitch{0%{transform:translate(2px,-2px);filter:hue-rotate(90deg)}30%{transform:translate(-3px,1px)}60%{transform:translate(1px,2px);filter:none}100%{transform:none}}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+@keyframes blink{50%{opacity:.55}}
+@keyframes up{to{transform:translateY(-100%)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#ffd23f"/><path d="M23 4 9 23h9l-3 13 15-20h-9z" fill="#e63946" stroke="#231a2e" stroke-width="2" stroke-linejoin="round"/></svg>Prix Éclair <span style="font:400 13px 'Atkinson Hyperlegible',sans-serif;opacity:.8">magasin fictif</span></div>
+  <div class="chip" title="Temps avant l'ouverture du magasin">Ouverture dans <span class="tw"><span class="timer" id="timer">55:00</span></span></div>
+  <div class="carnet" id="carnet" aria-label="Carnet des chiffres-codes"></div>
+  <div class="chip" title="Jetons indice trouvés dans le décor"><span class="coin"></span><span id="tok">0</span></div>
+  <button class="btn s" id="bSound" type="button">Son : oui</button>
+  <button class="btn s" id="bCarnet" type="button">Mon bilan</button>
+  <span class="save" id="save">Sauvegarde auto</span>
+</header>
+<nav class="map" id="map" aria-label="Plan du magasin"></nav>
+<main class="main">
+  <section class="stage" aria-live="polite">
+    <div class="zonebar" id="zonebar"></div>
+    <div id="scene"></div>
+    <div class="tip">Fouille le décor : clique sur les objets, lis tout. Des <b>jetons dorés</b> sont cachés. Chaque erreur coûte <b>30 secondes</b>.</div>
+  </section>
+  <section class="term" id="term"></section>
+</main>
+<div id="layer"></div>
+
+<script>
+{
+/* ============ DONNÉES ============ */
+const K=s=>atob(s.split('').reverse().join(''));
+const SAVE='prixEclair_CAP_EPC_v2';
+const START=3300; // 55 minutes
+const MALUS=30;
+const Z=[
+ {name:'Quai de réception',col:'#e63946',digit:3,comp:'C1.1 Commandes fournisseurs · C1.2 Réceptionner',
+  taunt:"Hé hé… J'ai trafiqué la livraison. Les cartons n'ont plus que leur référence. Bon courage !"},
+ {name:'Zone froide',col:'#2f6fdf',digit:2,comp:'C1.2 Réceptionner : contrôles, chaîne du froid · C1.3 Stocker',
+  taunt:"Brrr… ou pas ! Des produits se sont réchauffés, d'autres sont abîmés. Sauras-tu tous les trouver ?"},
+ {name:'Réserve',col:'#14857a',digit:8,comp:'C1.3 Stocker : rotation, dates de consommation · C2.5 Retrait',
+  taunt:"J'ai mélangé les dates ET rempli ma caisse de produits douteux. Mouahaha !"},
+ {name:'Rayon petit-déjeuner',col:'#d9622b',digit:7,comp:'C2.1 Mettre en rayon · C2.2 Mettre en valeur · C2.4 Signalétique',
+  taunt:"Ton rayon ? Je l'ai saboté. HUIT pièges t'attendent… et chaque erreur te coûte du temps !"},
+ {name:'Préparation drive',col:'#c2185b',digit:6,comp:'C1.4 Préparer les commandes destinées aux clients',
+  taunt:"Un client vient chercher sa commande drive à 8 h 15. J'ai mis des produits qui se ressemblent partout…"},
+ {name:'Poste étiquetage',col:'#8338ec',digit:4,comp:'C2.3 Prix de vente, TVA · C2.4 Étiquetage',
+  taunt:"J'ai effacé tous les prix du Black Friday. Six calculs, zéro droit à l'erreur !"},
+ {name:'Caisse',col:'#0f8a5f',digit:1,comp:'C3.2 Contact · C3.4 Conseil · C3.5 Encaissement · C3.6 Réclamation',
+  taunt:"Les premiers clients arrivent… et l'un d'eux est TRÈS énervé."},
+ {name:'Bureau du manager',col:'#231a2e',digit:null,comp:'C2.5 Démarque et inventaire',
+  taunt:"Tu m'as trouvé… Mais sauras-tu dire qui je suis vraiment, et combien je t'ai volé ?"}
+];
+const NZ=Z.length;
+const H=[
+ ["Trois choses t'aident sur le quai : un document au mur, un document rangé dans un meuble, une affiche.",
+  "Les cartons ne portent que leur référence. Compare chaque référence avec le bon de livraison et pointe les cartons un par un. Compare aussi le bon de livraison avec le bon de commande.",
+  "Reçu : PA500 8, BI200 5, JO1L 5 (dont 1 abîmé), RI1K 3, CA250 2. CH100 n'a pas été commandé : on le refuse. Le 4e carton de café est annoncé en reliquat."],
+ ["Il te faut un outil pour mesurer. Lis l'étiquette ET l'état de l'emballage de chaque produit.",
+  "Une température égale à la limite est acceptée. −11 °C est plus chaud que −18 °C. Un emballage abîmé se refuse, même à bonne température. Frais : froid positif. Surgelés : froid négatif.",
+  "Refusés : crème glacée (−11 °C), jambon (+9 °C), crème fraîche (pot fendu). Froid négatif : steaks, poissons panés. Froid positif : yaourts, beurre, fromage frais."],
+ ["La date du jour est affichée dans la réserve. Regarde aussi l'état de chaque pack, pas seulement sa date. Et fouille la caisse du Fantôme.",
+  "DLC (« à consommer jusqu'au ») dépassée ou emballage abîmé : retrait. DDM (« à consommer de préférence avant ») dépassée : la vente reste autorisée. La date la plus proche va devant.",
+  "Bac retrait : X (DLC 25/11) et Z (opercule déchiré). Frigo, places 1 à 5 : S, T, O, C, K. Caisse du Fantôme : biscuits = vente possible ; conserve bombée et salade = retrait."],
+ ["Il y a 8 erreurs. Lis aussi chaque étiquette prix : le nom ET le prix.",
+  "Pense à : sécurité, prix manquant, prix qui ne correspond pas au produit, vide, produit mal tourné, produit abîmé, mauvaise famille, affiche dépassée.",
+  "Les 8 : lait en haut, trou Croc'Miel, confiture orange sans prix, étiquette « THÉ » sous le café, boîte à l'envers, paquet déchiré, shampooing, affiche du 15/11."],
+ ["Le bon de préparation est dans le terminal de préparation. Chaque emplacement porte une référence.",
+  "Compare référence ET désignation : entier ou demi-écrémé ? moulu ou en grains ? 1 kg ou 500 g ? reine ou 4 fromages ? Puis choisis le bon bac pour chaque produit.",
+  "A2 ×2, A4 ×2, B1 ×1, B3 ×1, F1 ×3, S2 ×1. Yaourts : bac frais. Pizza : bac surgelé. Le reste : bac ambiant."],
+ ["Il faut les trois fiches produits du tableau, l'affiche Black Friday et la calculatrice.",
+  "TTC = HT × (1 + taux de TVA). Remise de 20 % : TTC × 0,80. Économie = ancien prix − nouveau prix. Prix au kilo d'un paquet de 250 g : prix × 4.",
+  "Casque : 42,00 → 33,60 (économie 8,40). Riz : 2,11. Café : 4,22 → 16,88 € le kilo. Le coût d'achat ne sert pas."],
+ ["Règle d'or : sourire, bonjour, regard. Puis des questions ouvertes pour comprendre le besoin.",
+  "Total = somme des articles. Monnaie = somme donnée − total. Construis la monnaie avec les billets et pièces. Face à un client énervé, on commence par écouter.",
+  "Total : 37,82 €. Monnaie : 12,18 € (10 + 2 + 0,10 + 0,05 + 0,02 + 0,01). Réclamation : écouter, reformuler, proposer, remercier. On demande le ticket de caisse."],
+ ["Démarque connue ou inconnue ? Ensuite, un listing d'inventaire est posé sur le bureau.",
+  "Stock théorique = stock de départ + entrées − ventes. Écart = stock théorique − stock compté.",
+  "Stock théorique : 37. Écart : 3. Code : les 7 chiffres du carnet (3287641), puis 3."]
+];
+/* Zone 1 */
+const PR={P:['PA500','Pâtes coquillettes 500 g',8],B:['BI200','Biscuits chocolat 200 g',6],J:['JO1L',"Jus d'orange 1 L",5],R:['RI1K','Riz long 1 kg',4],C:['CA250','Café moulu 250 g',3],X:['CH100','?',0]};
+const BC={P:8,B:6,J:5,R:4,C:4};
+const GOOD1={P:8,B:5,J:5,R:3,C:2};
+const C1='PBJPRPJCBPJBPRJPCBJPBXPR'.split('');
+const ROWS=[[8,420,260],[7,378,290],[5,336,350],[4,294,380]];
+const DAM=18;
+const E1B=[["Oui : tout ce qui a été commandé est livré.",0],["Non : 1 carton de café commandé n'est pas livré aujourd'hui. Le fournisseur l'annonce en reliquat (livré plus tard).",1],["Non : il manque 3 cartons de pâtes.",0]];
+const E1N=[['','Choisis…'],['keep',"Je le garde : c'est gratuit."],['ref','Je le refuse et je le note sur le bon de livraison.'],['rayon',"Je le mets directement en rayon."]];
+/* Zone 2 */
+const E2=[
+ {n:'Yaourts nature ×4',s:'YAOURTS',lab:'À conserver entre 0 °C et +6 °C',t:'+4 °C',em:'Emballage intact',ok:'pos',c:'#ffffff'},
+ {n:'Steaks hachés surgelés',s:'STEAKS',lab:'Produit surgelé : à conserver à −18 °C ou moins',t:'−19 °C',em:'Emballage intact',ok:'neg',c:'#d7263d'},
+ {n:'Crème glacée vanille',s:'GLACE',lab:'À conserver à −18 °C ou moins',t:'−11 °C',em:'Emballage intact',ok:'ref',c:'#f6e27a'},
+ {n:'Jambon blanc 4 tranches',s:'JAMBON',lab:'À conserver entre 0 °C et +4 °C',t:'+9 °C',em:'Emballage intact',ok:'ref',c:'#f7a1b5'},
+ {n:'Beurre doux 250 g',s:'BEURRE',lab:'À conserver entre +2 °C et +8 °C',t:'+5 °C',em:'Emballage intact',ok:'pos',c:'#ffe38a'},
+ {n:'Poissons panés surgelés',s:'POISSON',lab:'Produit surgelé : à conserver à −18 °C ou moins',t:'−18 °C',em:'Emballage intact',ok:'neg',c:'#5aa9e6'},
+ {n:'Fromage frais 200 g',s:'FROMAGE',lab:'À conserver entre 0 °C et +4 °C',t:'+4 °C',em:'Emballage intact',ok:'pos',c:'#e9f5db'},
+ {n:'Crème fraîche 20 cl',s:'CRÈME',lab:'À conserver entre 0 °C et +6 °C',t:'+3 °C',em:'Pot fendu : la crème coule',ok:'ref',c:'#fdfcdc',crack:1}];
+/* Zone 3 */
+const E3={S:'29/11/2026',T:'02/12/2026',O:'05/12/2026',C:'08/12/2026',K:'11/12/2026',X:'25/11/2026',Z:'10/12/2026'};
+const E3E={Z:'Opercule déchiré : le yaourt coule'};
+const E3T=['O','X','K','S','Z','C','T'];
+const E3F={S:'fraise',T:'vanille',O:'abricot',C:'citron',K:'coco',X:'framboise',Z:'pêche'};
+const EPI=[{n:'Biscuits secs (fictifs)',lab:'À consommer de préférence avant le 20/11/2026',et:'Paquet intact',ok:'vente'},
+ {n:'Conserve de haricots verts (fictive)',lab:'À consommer de préférence avant fin 2028',et:'Boîte bombée (gonflée)',ok:'retrait'},
+ {n:'Salade composée (fictive)',lab:"À consommer jusqu'au 26/11/2026",et:'Barquette intacte',ok:'retrait'}];
+/* Zone 4 */
+const A4={
+ lait:{t:"Un lot de 6 briques de lait de 1 litre… sur l'étagère du haut !",q:"Que fais-tu ?",o:[["Je le place au niveau du sol : les produits lourds vont en bas, pour la sécurité.",1],["Je le laisse en haut, il se voit mieux.",0],["Je le mets au niveau des yeux.",0]]},
+ trou:{t:"Un vide dans le rayon ! L'étiquette « Croc'Miel » est là, mais il n'y a plus aucun paquet.",q:"C'est une rupture. Que fais-tu ?",o:[["J'écarte les produits voisins pour cacher le vide.",0],["Je vais chercher des paquets en réserve et je fais le réassort.",1],["J'enlève l'étiquette, comme ça personne ne voit rien.",0]]},
+ prix:{t:"Ce pot de confiture n'a pas d'étiquette prix.",q:"Que fais-tu ?",o:[["Pas grave, le client verra le prix en caisse.",0],["J'écris un prix au stylo, à peu près.",0],["Je vérifie le prix dans le système et je pose la bonne étiquette.",1]]},
+ etiq:{t:"Sous ce paquet de café, l'étiquette indique « THÉ 1,95 € ».",q:"Que fais-tu ?",o:[["Je laisse : le client paiera moins cher, il sera content.",0],["Je pose la bonne étiquette : le prix affiché doit correspondre au produit.",1],["Je mets le café dans le rayon thé.",0]]},
+ envers:{t:"Ce paquet de céréales est à l'envers : on ne voit pas sa face avant.",q:"Que fais-tu ?",o:[["Je fais le facing : produit face au client, bien aligné au bord de l'étagère.",1],["Je le pousse au fond de l'étagère.",0],["Rien, le client le retournera.",0]]},
+ abime:{t:"Ce paquet de céréales est déchiré : des céréales s'échappent.",q:"Que fais-tu ?",o:[["Je le scotche et je le remets en rayon.",0],["Je le cache derrière les autres paquets.",0],["Je le retire du rayon et je le déclare en casse.",1]]},
+ shamp:{t:"Un flacon de shampooing au milieu du rayon petit-déjeuner ?!",q:"Que fais-tu ?",o:[["Je le laisse : il y a de la place.",0],["Je le rapporte dans son rayon : hygiène-beauté.",1],["Je le mets avec les confitures, c'est joli.",0]]},
+ plv:{t:"Affiche : « PROMO −30 % sur les confitures. Offre valable jusqu'au 15/11/2026 ».",q:"Que fais-tu ?",o:[["Je la laisse, elle attire les clients.",0],["Je la déplace dans un autre rayon.",0],["Je retire l'affiche : l'offre est terminée, l'information affichée doit être à jour.",1]]}};
+const NA4=Object.keys(A4).length;
+/* Zone 5 drive */
+const DR={A1:['LEN1L','Lait entier UHT 1 L','amb'],A2:['LDE1L','Lait demi-écrémé UHT 1 L','amb'],A3:['CCB375','Céréales Choco-Boom 375 g','amb'],A4:['CCM375',"Céréales Croc'Miel 375 g",'amb'],
+ B1:['CAM250','Café moulu 250 g','amb'],B2:['CAG500','Café en grains 500 g','amb'],B3:['RIL1K','Riz long 1 kg','amb'],B4:['RIL500','Riz long 500 g','amb'],
+ F1:['YNA4','Yaourts nature ×4','fra'],F2:['YFR4','Yaourts fraise ×4','fra'],S1:['PZ4F','Pizza 4 fromages surgelée','sur'],S2:['PZRE','Pizza reine surgelée','sur']};
+const ORD={A2:2,A4:2,B1:1,B3:1,F1:3,S2:1};
+const BON=['A2','A4','B1','B3','F1','S2'];
+const BACS=[['','Choisis…'],['amb','Bac ambiant'],['fra','Sac isotherme frais'],['sur','Sac isotherme surgelés']];
+/* Zone 7 caisse */
+const E7=[
+ {say:"(Une cliente s'approche de la caisse en regardant partout.)",q:"Comment l'accueilles-tu ?",o:[["Je lève les yeux, je souris : « Bonjour madame, bienvenue chez Prix Éclair ! »",1,"Sourire, regard, bonjour : le contact est réussi."],["« Ouais ? C'est pour quoi ? »",0,"Trop familier ! La cliente fronce les sourcils."],["Je continue de ranger sans la regarder.",0,"La cliente se sent ignorée…"]]},
+ {say:"« Bonjour ! Je cherche un cadeau pour mon fils de 15 ans. Il adore la musique. »",q:"Quelle question poses-tu pour comprendre son besoin ?",o:[["« Vous voulez un casque, oui ou non ? »",0,"Question fermée : tu n'apprends presque rien."],["« Où et comment écoute-t-il sa musique : à la maison, dans les transports, au sport ? »",1,"Question ouverte : la cliente peut tout t'expliquer."],["« Le rayon multimédia est au fond. »",0,"Tu dois accompagner la cliente, pas l'envoyer promener."]]},
+ {say:"« Il écoute surtout dans le bus, avec son téléphone. Et il casse tout, alors il faut du solide ! »",q:"Que proposes-tu ?",o:[["L'enceinte de salon à 89,90 €.",0,"Une enceinte de salon ne sert à rien dans le bus."],["« Je ne sais pas, regardez sur Internet. »",0,"Tu perds la vente… et la cliente."],["Le casque Zéphyr : sans fil, pliable et renforcé. En promo Black Friday à 33,60 €.",1,"Conseil adapté : sans fil pour le téléphone, pliable pour le bus, solide."]]},
+ {say:"« Super, je le prends ! »",q:"Que proposes-tu en plus ?",o:[["« Je vous fais un paquet cadeau ? C'est offert aujourd'hui. »",1,"Bien vu : un service associé qui fait plaisir."],["« Prenez aussi 3 autres casques, au cas où. »",0,"Proposer, oui. Forcer la vente, non."],["Rien, j'encaisse en silence.",0,"Tu oublies les services associés."]]},
+ {type:'total',say:"« Ah, et j'ajoute ce paquet de café moulu 250 g. » (Regarde les prix calculés au poste étiquetage.)",q:"Quel est le total à payer (en €) ?"},
+ {type:'coins',say:"« Voilà, je vous donne un billet de 50 €. »",q:"Rends la monnaie : clique sur les billets et les pièces."},
+ {say:"« Merci beaucoup ! »",q:"Comment termines-tu la vente ?",o:[["Je note son adresse et son téléphone sans lui expliquer pourquoi.",0,"Non : avant de noter des informations personnelles, on explique au client à quoi elles servent."],["« Avez-vous notre carte de fidélité ? Elle est gratuite. Merci et bonne journée ! »",1,"Fidélisation et prise de congé : la cliente repart ravie."],["« Suivant ! »",0,"Pas de merci, pas d'au revoir : la cliente repart déçue."]]},
+ {type:'order',say:"(Un client arrive, très énervé, un grille-pain à la main.) « Je l'ai acheté hier et il ne marche pas ! C'est n'importe quoi ! »",q:"Clique sur les étapes dans le bon ordre pour traiter sa réclamation.",items:["Remercier le client et prendre congé","Écouter le client sans l'interrompre","Proposer une solution ou l'orienter vers le bon service","Reformuler pour vérifier que j'ai bien compris"],good:[1,3,2,0]},
+ {say:"(Le client s'est calmé.) « Bon… vous pouvez faire quelque chose ? »",q:"Que lui demandes-tu avant de l'orienter vers l'accueil ?",o:[["Sa carte d'identité.",0,"Ce n'est pas utile pour un produit en panne."],["Son ticket de caisse : il prouve la date et le lieu d'achat.",1,"Exact : la preuve d'achat permet au service client de traiter sa demande."],["Rien : je lui donne un grille-pain neuf du rayon, sans rien dire à personne.",0,"Non : on respecte la procédure du magasin."]]}];
+const NE7=E7.length;
+const COINS=[[2000,'20 €'],[1000,'10 €'],[500,'5 €'],[200,'2 €'],[100,'1 €'],[50,'0,50 €'],[20,'0,20 €'],[10,'0,10 €'],[5,'0,05 €'],[2,'0,02 €'],[1,'0,01 €']];
+/* Zone 8 */
+const D8=[["Un pot de confiture tombe et se casse. L'équipier le note sur la feuille de casse.",'c'],
+ ["À l'inventaire, il manque des casques par rapport au stock calculé. Personne ne sait pourquoi.",'i'],
+ ["Des yaourts à DLC dépassée sont retirés de la vente et enregistrés.",'c'],
+ ["Un client vole un paquet de café sans que personne ne le voie.",'i'],
+ ["Un paquet de céréales déchiré est retiré du rayon et déclaré en casse.",'c'],
+ ["En caisse, un article passe une fois pour deux, sans que personne ne s'en aperçoive.",'i']];
+
+/* ============ ÉTAT ============ */
+const fresh=()=>({v:2,p1:'',p2:'',classe:'1re CAP EPC',mode:'std',date:new Date().toISOString(),elapsed:0,bonus:0,malus:0,zone:0,unlocked:0,tokens:0,tok:{},star:false,hints:{},err:{},solved:{},dig:{},t0:{},t1:{},help:{},
+ e1:{c:[],r:{P:'',B:'',J:'',R:'',C:''},dam:'',nc:'',bc:null},e2:{probe:false,d:{}},e3:{rem:[],slots:[],epi:{}},e4:{f:{}},e5:{bon:false,pk:{},bac:{}},e6:{a:'',b:'',c:'',d:'',e:'',f:''},
+ e7:{step:0,sat:100,ord:[],tot:'',coins:[]},e8:{d:{},ok:false,inv:false,st:'',ec:'',code:''},lateSaid:false,done:false,endAt:null,started:false});
+let S=null,sound=true,DL=null,actx=null,lastZ=-1;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=s=>parseFloat(String(s).replace(/\s|€/g,'').replace(',','.'));
+const near=(a,b)=>Math.abs(a-b)<0.006;
+const fmt=s=>{const a=Math.abs(s);return String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0')};
+const eur=c=>(c/100).toFixed(2).replace('.',',')+' €';
+const rem=()=>START+S.bonus-S.elapsed;
+const players=()=>[S.p1,S.p2].filter(Boolean).join(' et ')||'Équipe sans nom';
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S));const d=new Date();$('save').textContent='Sauvegardé ✓ '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}catch(e){$('save').textContent='Sauvegarde impossible ici'}}
+function load(){try{const r=localStorage.getItem(SAVE);return r?JSON.parse(r):null}catch(e){return null}}
+function err(z){S.err[z]=(S.err[z]||0)+1;if(z===6)S.e7.sat=Math.max(0,S.e7.sat-12);
+ if(S.mode!=='aide'){S.bonus-=MALUS;S.malus+=MALUS;const tw=document.querySelector('.tw');if(tw){const m=document.createElement('span');m.className='malus';m.textContent='−30 s';tw.appendChild(m);setTimeout(()=>m.remove(),1400)}}
+ beep('no');renderTop();save()}
+
+/* ============ SONS ============ */
+function beep(t){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const seq={ok:[[660,.08],[880,.12]],no:[[200,.18],[150,.22]],coin:[[988,.07],[1319,.16]],win:[[523,.1],[659,.1],[784,.1],[1047,.25]],ghost:[[300,.15],[240,.15],[180,.3]],click:[[520,.04]]}[t]||[[440,.1]];let at=actx.currentTime;for(const[f,d]of seq){const o=actx.createOscillator(),g=actx.createGain();o.type=t==='ghost'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(g).connect(actx.destination);o.start(at);o.stop(at+d);at+=d}}catch(e){}}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.95;speechSynthesis.speak(u)}catch(e){toast('Lecture à voix haute indisponible sur ce poste.')}}
+
+/* ============ INTERFACE ============ */
+let toastT;
+function toast(m,k=''){const old=document.querySelector('.toast');if(old)old.remove();const d=document.createElement('div');d.className='toast '+k;d.textContent=m;document.body.appendChild(d);clearTimeout(toastT);toastT=setTimeout(()=>d.remove(),3800)}
+const GH='<svg viewBox="0 0 80 96" aria-hidden="true"><path d="M8 90V40a32 32 0 0 1 64 0v50l-10-8-10 8-11-8-11 8-11-8z" fill="#fff" stroke="#231a2e" stroke-width="4"/><ellipse cx="29" cy="40" rx="6" ry="9" fill="#231a2e"/><ellipse cx="51" cy="40" rx="6" ry="9" fill="#231a2e"/><path d="M28 62q12 10 24 0" fill="none" stroke="#231a2e" stroke-width="4" stroke-linecap="round"/><text x="40" y="84" font-size="11" text-anchor="middle" font-family="Fredoka" fill="#e63946" font-weight="700">−%</text></svg>';
+let ghT;
+function ghost(m){const old=document.querySelector('.ghostmsg');if(old)old.remove();const d=document.createElement('div');d.className='ghostmsg';d.innerHTML=`<div class="bubble"><small>Le Fantôme de la Démarque</small>${esc(m)}</div><div class="float">${GH}</div>`;d.onclick=()=>d.remove();document.body.appendChild(d);beep('ghost');clearTimeout(ghT);ghT=setTimeout(()=>d.remove(),6500)}
+function modal(html,btns=[{t:'Fermer'}],wide=false){const L=$('layer');L.innerHTML=`<div class="overlay" role="dialog" aria-modal="true"><div class="modal ${wide?'wide':''}">${html}<div class="acts">${btns.map((b,i)=>`<button class="btn ${b.k||''}" type="button" data-b="${i}">${esc(b.t)}</button>`).join('')}</div></div></div>`;
+ L.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{const b=btns[+el.dataset.b];if(b.f){if(b.f()===false)return}if(!b.keep)close()});
+ const f=L.querySelector('input,.btn');if(f)f.focus()}
+function close(){$('layer').innerHTML=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.overlay')&&S&&S.started&&!S.done)close()});
+
+function renderTop(){
+ const r=rem();const t=$('timer');t.textContent=(r<0?'+':'')+fmt(r);t.className='timer'+(r<0?' late':r<300?' low':'');
+ $('carnet').innerHTML='<b>Code</b>'+Z.slice(0,NZ-1).map((z,i)=>`<span class="slot ${S.dig[i]?'on':''}" style="${S.dig[i]?'color:'+z.col:''}">${S.dig[i]?z.digit:''}</span>`).join('');
+ $('tok').textContent=S.tokens;updHint()}
+function renderMap(){$('map').innerHTML=Z.map((z,i)=>`<button type="button" class="tab ${i===S.zone?'cur':''} ${i>S.unlocked?'lock':''} ${S.solved[i]&&(S.dig[i]||i===NZ-1)?'done':''}" data-z="${i}" style="--c:${z.col}" ${i>S.unlocked?'aria-disabled="true"':''}><i></i>${i+1}. ${z.name}${i>S.unlocked?' 🔒':''}</button>`).join('');
+ $('map').querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>goZone(+b.dataset.z))}
+function render(){document.documentElement.style.setProperty('--zc',Z[S.zone].col);renderTop();renderMap();
+ const z=Z[S.zone];$('zonebar').innerHTML=`<span>Zone ${S.zone+1} · ${z.name}</span><small>${z.comp}</small>`;
+ const sc=$('scene');sc.classList.toggle('enter',lastZ!==S.zone);lastZ=S.zone;sc.innerHTML=SC[S.zone]();renderTerm()}
+function goZone(z){if(z>S.unlocked){toast('Zone verrouillée : termine d\'abord la zone en cours.');beep('no');return}
+ const first=S.t0[z]==null;S.zone=z;if(first)S.t0[z]=S.elapsed;save();render();
+ if(first){setTimeout(()=>ghost(Z[z].taunt),500);if(S.p2&&z>0)setTimeout(()=>toast('Changez de rôle : le contrôleur prend la souris !'),300)}}
+
+/* ============ DÉCORS ============ */
+const W=(inner,label)=>`<svg viewBox="0 0 1000 560" role="img" aria-label="${label}" font-family="Fredoka, sans-serif">${inner}</svg>`;
+const coin=(z,x,y)=>S.tok[z]?'':`<g class="hot" data-h="tok"><circle cx="${x}" cy="${y}" r="8" fill="#ffc300" stroke="#a87800" stroke-width="2"/><text x="${x}" y="${y+3.5}" font-size="9" text-anchor="middle" fill="#7a5600" font-weight="700">?</text></g>`;
+const dig=(z,x,y,r=18)=>(S.solved[z]&&!S.dig[z])?`<g class="hot" data-h="dig"><circle cx="${x}" cy="${y}" r="${r}" fill="${Z[z].col}" opacity=".3" class="pulse"/><text x="${x}" y="${y+r*.42}" font-size="${r*1.25}" text-anchor="middle" font-weight="700" fill="#fff" stroke="${Z[z].col}" stroke-width="4" paint-order="stroke">${Z[z].digit}</text></g>`:'';
+const deco=(m,inner)=>`<g class="hot" data-h="deco" data-m="${esc(m)}">${inner}</g>`;
+const T=(x,y,s,txt,fill='#231a2e',w=600,a='middle')=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="${a}" fill="${fill}" font-weight="${w}">${txt}</text>`;
+const check=(x,y)=>`<circle cx="${x}" cy="${y}" r="10" fill="#13856a" stroke="#fff" stroke-width="2"/><path d="M${x-5} ${y}l4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+
+const SC=[
+/* 1 QUAI */()=>{let cart='',i=0;
+ for(const[n,y,x0]of ROWS){for(let k=0;k<n;k++,i++){const p=PR[C1[i]],x=x0+k*60,d=i===DAM;
+  cart+=`<g class="hot" data-h="carton" data-i="${i}" ${d?`transform="rotate(-5 ${x+29} ${y+21})"`:''}><rect x="${x}" y="${y}" width="58" height="42" rx="3" fill="${d?'#b88a55':'#c9a36b'}" stroke="#7a5a30" stroke-width="2"/><rect x="${x+24}" y="${y}" width="10" height="42" fill="#00000015"/><rect x="${x+6}" y="${y+14}" width="46" height="16" fill="#fff"/>${T(x+29,y+26,11,p[0],'#231a2e',700)}${d?`<path d="M${x+4} ${y+6}l10 8-6 6 12 4-4 10 14-4" fill="none" stroke="#5a2a00" stroke-width="2.5"/><path d="M${x+40} ${y+42}q3 9 0 14q-3-5 0-14" fill="#ffb347"/>`:''}${S.e1.c.includes(i)?check(x+50,y+8):''}</g>`}}
+ return W(`<rect width="1000" height="340" fill="#c7d0d8"/><rect y="340" width="1000" height="220" fill="#8e979f"/><path d="M0 343H1000" stroke="#f2c230" stroke-width="10" stroke-dasharray="34 26"/>
+ <rect x="320" y="28" width="360" height="314" fill="#454c55"/><rect x="335" y="42" width="330" height="72" fill="#b6bec6"/>${[56,70,84,98].map(y=>`<line x1="335" x2="665" y1="${y}" y2="${y}" stroke="#8b939b" stroke-width="3"/>`).join('')}
+ <rect x="350" y="114" width="300" height="206" fill="#f5f5f2" stroke="#9aa3ab" stroke-width="3"/><line x1="500" y1="114" x2="500" y2="320" stroke="#9aa3ab" stroke-width="3"/>${T(500,168,28,"DISTRIB'OUEST",'#2a6f97',700)}${T(500,190,13,'fournisseur fictif','#555',400)}
+ <rect x="362" y="230" width="20" height="14" fill="#e63946"/><rect x="618" y="230" width="20" height="14" fill="#e63946"/>
+ <rect x="455" y="200" width="90" height="24" rx="3" fill="#fff" stroke="#333" stroke-width="2"/>${S.solved[0]&&!S.dig[0]?'':T(500,217,13,'EP · ?? · CC','#333',700)}
+ ${coin(0,686,350)}<rect x="350" y="318" width="300" height="16" fill="#2d3238"/>
+ <g class="hot" data-h="bl"><rect x="70" y="130" width="96" height="132" rx="6" fill="#9c6b3c"/><rect x="80" y="150" width="76" height="104" fill="#fff"/><rect x="100" y="122" width="36" height="16" rx="3" fill="#777"/>${[168,180,198,210,222,234].map(y=>`<line x1="88" x2="148" y1="${y}" y2="${y}" stroke="#bbb" stroke-width="2"/>`).join('')}</g>
+ ${deco("Affiche du quai : « Avant de signer : je compte, je contrôle, je compare avec la commande, je note les problèmes. »",`<rect x="186" y="66" width="108" height="74" rx="4" fill="#ffd23f" stroke="#231a2e" stroke-width="2.5"/>${T(240,92,13,'CONTRÔLER','#231a2e',700)}${T(240,108,13,'AVANT DE','#231a2e',700)}${T(240,124,13,'SIGNER !','#e63946',700)}`)}
+ ${deco("Un balai. Utile… mais pas pour cette mission !",`<line x1="236" y1="180" x2="262" y2="452" stroke="#a0703c" stroke-width="8" stroke-linecap="round"/><path d="M240 448 L288 452 L282 492 L234 488Z" fill="#d9a441"/>`)}
+ ${deco("Un transpalette. Pratique pour déplacer la palette… quand elle sera contrôlée !",`<rect x="60" y="468" width="140" height="14" rx="3" fill="#e63946"/><line x1="82" y1="468" x2="56" y2="376" stroke="#333" stroke-width="7" stroke-linecap="round"/><circle cx="78" cy="490" r="8" fill="#222"/><circle cx="186" cy="490" r="8" fill="#222"/>`)}
+ <ellipse cx="500" cy="494" rx="275" ry="14" fill="#00000026"/><rect x="245" y="462" width="510" height="24" fill="#c8a06a"/>${[255,490,725].map(x=>`<rect x="${x}" y="470" width="22" height="16" fill="#9e7848"/>`).join('')}${cart}
+ <rect x="778" y="292" width="196" height="16" fill="#7a5a40"/><rect x="790" y="308" width="172" height="140" fill="#6b4f3a"/>
+ ${deco("Imprimante : « Plus de papier ». Classique.",`<rect x="798" y="250" width="70" height="42" rx="4" fill="#dcdcdc" stroke="#888" stroke-width="2"/><rect x="808" y="244" width="50" height="8" fill="#fff"/>`)}
+ ${deco("Tiroir : un vieux chewing-gum… beurk !",`<rect x="870" y="318" width="82" height="36" rx="3" fill="#82634a" stroke="#4a3626" stroke-width="2"/><rect x="898" y="332" width="26" height="6" rx="3" fill="#d8c3a5"/>`)}
+ ${deco("Tiroir : des stylos. Tous vides.",`<rect x="870" y="360" width="82" height="36" rx="3" fill="#82634a" stroke="#4a3626" stroke-width="2"/><rect x="898" y="374" width="26" height="6" rx="3" fill="#d8c3a5"/>`)}
+ <g class="hot" data-h="bc"><rect x="870" y="402" width="82" height="36" rx="3" fill="#82634a" stroke="#4a3626" stroke-width="2"/><rect x="898" y="416" width="26" height="6" rx="3" fill="#d8c3a5"/></g>
+ ${dig(0,500,212,16)}`,'Quai de réception')},
+/* 2 FROID */()=>{let pr='';const lab={pos:['FROID +','#13856a'],neg:['FROID −','#2f6fdf'],ref:['REFUSÉ','#e63946']};
+ E2.forEach((p,i)=>{const x=345+(i%4)*84,y=i<4?172:322,d=S.e2.d[i];
+  pr+=`<g class="hot" data-h="prod" data-i="${i}"><rect x="${x}" y="${y}" width="76" height="72" rx="6" fill="${p.c}" stroke="#231a2e" stroke-width="2.5"/><rect x="${x}" y="${y}" width="76" height="18" rx="6" fill="#231a2e22"/>${T(x+38,y+44,11,p.s,'#231a2e',700)}${p.crack?`<path d="M${x+50} ${y+18}l-6 14 8 8-6 14" fill="none" stroke="#7a6a3a" stroke-width="2"/>`:''}
+  ${d?`<rect x="${x+6}" y="${y+50}" width="64" height="18" rx="4" fill="${lab[d][1]}"/>${T(x+38,y+63,11,lab[d][0],'#fff',700)}`:''}</g>`});
+ return W(`<rect width="1000" height="350" fill="#d6ecf7"/><rect y="350" width="1000" height="210" fill="#a9c6d6"/>${[125,250,375,500,625,750,875].map(x=>`<line x1="${x}" x2="${x}" y1="0" y2="350" stroke="#bcdcee" stroke-width="3"/>`).join('')}
+ <ellipse cx="40" cy="20" rx="120" ry="50" fill="#fff" opacity=".7"/><ellipse cx="980" cy="10" rx="140" ry="45" fill="#fff" opacity=".7"/>
+ ${deco("Afficheur de la pièce : +3 °C. La pièce est froide, mais les produits du chariot sortent du camion : il faut les contrôler un par un !",`<rect x="60" y="70" width="140" height="64" rx="8" fill="#1d2b36"/>${T(130,112,28,'+3 °C','#5cff8a',700)}`)}
+ ${deco("Une étagère de cartons de légumes, contrôlés hier. Rien à faire ici.",`<rect x="60" y="250" width="200" height="12" fill="#7f9bab"/>${[70,135,200].map(x=>`<rect x="${x}" y="200" width="56" height="50" fill="#c8a06a" stroke="#8a6a3e" stroke-width="2"/>`).join('')}`)}
+ <path d="M140 270v20" stroke="#666" stroke-width="5" stroke-linecap="round"/>
+ ${S.e2.probe?'':`<g class="hot" data-h="probe" transform="rotate(-80 150 300)"><rect x="136" y="290" width="22" height="44" rx="6" fill="#ffb703" stroke="#231a2e" stroke-width="2"/><rect x="140" y="298" width="14" height="10" rx="2" fill="#1d2b36"/><line x1="147" y1="334" x2="147" y2="390" stroke="#9aa" stroke-width="4" stroke-linecap="round"/></g>`}
+ <rect x="335" y="250" width="350" height="10" fill="#8a9aa6"/><rect x="335" y="400" width="350" height="10" fill="#8a9aa6"/><line x1="338" y1="150" x2="338" y2="470" stroke="#6c7a85" stroke-width="7"/><line x1="682" y1="150" x2="682" y2="470" stroke="#6c7a85" stroke-width="7"/>
+ <circle cx="355" cy="482" r="12" fill="#222"/><circle cx="665" cy="482" r="12" fill="#222"/>${T(510,150,15,'CHARIOT LIVRAISON : FRAIS ET SURGELÉS','#1d3557',700)}${pr}
+ <rect x="740" y="56" width="110" height="296" rx="4" fill="#cfe6f2" stroke="#7d97a6" stroke-width="3"/>${T(795,90,14,'FROID +','#13856a',700)}${T(795,108,11,'produits frais','#335',400)}
+ <rect x="866" y="56" width="110" height="296" rx="4" fill="#b9cfdb" stroke="#7d97a6" stroke-width="3"/>${T(921,90,14,'FROID −','#2f6fdf',700)}${T(921,108,11,'surgelés','#335',400)}<rect x="886" y="130" width="70" height="50" rx="4" fill="#eaf6fc" stroke="#7d97a6" stroke-width="2"/>
+ ${coin(1,132,506)}<rect x="56" y="456" width="72" height="66" rx="8" fill="#e8f7ff" opacity=".95" stroke="#bfe3f5" stroke-width="3"/><path d="M70 470l20 10M84 500l26-14" stroke="#fff" stroke-width="4"/>
+ ${dig(1,921,155,16)}`,'Zone froide')},
+/* 3 RÉSERVE */()=>{const onT=E3T.filter(k=>!S.e3.rem.includes(k)&&!S.e3.slots.includes(k));
+ const pack=(k,x,y)=>`<g class="hot" data-h="pack" data-k="${k}"><rect x="${x}" y="${y}" width="56" height="54" rx="6" fill="#fff" stroke="#231a2e" stroke-width="2.5"/><rect x="${x}" y="${y}" width="56" height="14" rx="6" fill="#f7a1b5"/>${T(x+28,y+40,22,k,'#231a2e',700)}</g>`;
+ let tr='';onT.forEach((k,j)=>{tr+=pack(k,348+(j%4)*60,326+Math.floor(j/4)*70)});
+ let fr='';for(let s=0;s<5;s++){const x=666+s*60;fr+=`<rect x="${x}" y="246" width="54" height="62" rx="4" fill="none" stroke="#8aa" stroke-width="2" stroke-dasharray="5 4"/>${T(x+27,326,13,String(s+1),'#335',700)}`;const k=S.e3.slots[s];if(k)fr+=`<g class="hot" data-h="slot" data-s="${s}"><rect x="${x+2}" y="252" width="50" height="52" rx="5" fill="#fff" stroke="#231a2e" stroke-width="2"/><rect x="${x+2}" y="252" width="50" height="12" rx="5" fill="#f7a1b5"/>${T(x+27,292,22,k,'#231a2e',700)}</g>`}
+ return W(`<rect width="1000" height="350" fill="#eadcc5"/><rect y="350" width="1000" height="210" fill="#a88b6c"/>
+ <rect x="40" y="40" width="10" height="330" fill="#e07a1f"/><rect x="310" y="40" width="10" height="330" fill="#e07a1f"/>${[120,230,340].map(y=>`<rect x="40" y="${y}" width="280" height="10" fill="#2f5d8a"/>`).join('')}
+ ${[[60,70],[130,70],[200,70],[60,180],[200,180],[60,290],[140,290],[230,290]].map(([x,y])=>`<rect x="${x}" y="${y}" width="62" height="50" fill="#c8a06a" stroke="#8a6a3e" stroke-width="2"/>`).join('')}
+ ${coin(2,298,184)}<rect x="250" y="190" width="56" height="40" fill="#c8a06a" stroke="#8a6a3e" stroke-width="2"/><path d="M250 190l-14-14M306 190l12-16" stroke="#8a6a3e" stroke-width="4"/>
+ ${deco("Des cartons de serviettes en papier. Le Fantôme n'y a pas touché.",`<rect x="134" y="182" width="56" height="48" fill="#d8b47c" stroke="#8a6a3e" stroke-width="2"/>`)}
+ <g class="hot" data-h="cal"><rect x="392" y="44" width="76" height="88" rx="4" fill="#fff" stroke="#231a2e" stroke-width="2.5"/><rect x="392" y="44" width="76" height="22" rx="4" fill="#e63946"/>${T(430,60,12,'NOV. 2026','#fff',700)}${T(430,110,36,'27','#231a2e',700)}</g>
+ ${deco("Consigne affichée : « Réserve : allées dégagées, produits rangés par famille, dates contrôlées chaque matin. »",`<rect x="500" y="56" width="120" height="70" rx="4" fill="#fff6d1" stroke="#231a2e" stroke-width="2"/>${T(560,86,12,'CONSIGNES','#231a2e',700)}${T(560,104,11,'RÉSERVE','#231a2e',600)}`)}
+ <rect x="340" y="304" width="250" height="10" fill="#6c7a85"/><rect x="340" y="466" width="250" height="10" fill="#6c7a85"/><circle cx="356" cy="490" r="11" fill="#222"/><circle cx="574" cy="490" r="11" fill="#222"/>${T(465,298,14,'CHARIOT : YAOURTS À RANGER','#231a2e',700)}${tr}
+ <rect x="650" y="150" width="320" height="270" rx="10" fill="#dfe7ea" stroke="#7d97a6" stroke-width="3"/><rect x="660" y="190" width="300" height="150" fill="#f6fbfd"/>${T(810,176,14,'FRIGO DU RAYON FRAIS','#1d3557',700)}${T(810,212,12,'place 1 = devant (pris en premier) → place 5 = derrière','#335',400)}${fr}<rect x="660" y="310" width="300" height="8" fill="#9fb3bf"/>
+ <g class="hot" data-h="bin"><rect x="100" y="420" width="140" height="84" rx="6" fill="#e63946" stroke="#231a2e" stroke-width="2.5"/>${T(170,450,13,'BAC RETRAIT','#fff',700)}${T(170,468,11,'(produits à retirer)','#fff',400)}${S.e3.rem.length?T(170,494,20,S.e3.rem.join(' '),'#fff',700):''}</g>
+ <rect x="680" y="440" width="260" height="80" rx="4" fill="#6b4f3a" stroke="#231a2e" stroke-width="2.5"/>${T(810,462,12,'CAISSE DU FANTÔME','#ffd23f',700)}
+ ${EPI.map((p,i)=>`<g class="hot" data-h="epi" data-i="${i}"><rect x="${700+i*80}" y="470" width="64" height="42" rx="4" fill="${['#e9c46a','#9aa','#cfe8b0'][i]}" stroke="#231a2e" stroke-width="2"/>${T(732+i*80,496,10,['BISCUITS','CONSERVE','SALADE'][i],'#231a2e',700)}${S.e3.epi[i]?check(756+i*80,474):''}</g>`).join('')}
+ ${dig(2,91,95,16)}`,'Réserve')},
+/* 4 RAYON */()=>{const f=S.e4.f;const mk=(k,x,y)=>f[k]?check(x,y):'';
+ const ok=(inner)=>`<g class="hot" data-h="ok">${inner}</g>`;
+ const box=(x,y,w,h,c,t)=>ok(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${c}" stroke="#231a2e" stroke-width="2"/>${T(x+w/2,y+h/2+4,10,t,'#fff',700)}`);
+ const pl=(x,y,n,p)=>`<rect x="${x}" y="${y}" width="62" height="16" fill="#fff" stroke="#999"/>${T(x+31,y+12,8.5,n+' '+p,'#231a2e',700)}`;
+ return W(`<rect width="1000" height="380" fill="#fbe3d6"/><rect y="380" width="1000" height="180" fill="#ece4da"/>${[440,500].map(y=>`<line x1="0" x2="1000" y1="${y}" y2="${y}" stroke="#d6cbbd" stroke-width="2"/>`).join('')}
+ <path d="M60 0v26" stroke="#555" stroke-width="3"/><path d="M28 26h64l-10 16H38z" fill="#444"/>${S.star?'':`<g class="hot" data-h="star"><path d="M78 50l2.4 5.6 6 .8-4.4 4 1 6-5-2.6-5 2.6 1-6-4.4-4 6-.8z" fill="#ffd23f" stroke="#a87800" stroke-width="1.2"/></g>`}
+ <rect x="140" y="62" width="720" height="380" fill="#f7f7f7" stroke="#231a2e" stroke-width="3"/><rect x="200" y="18" width="600" height="46" rx="6" fill="#e63946" stroke="#231a2e" stroke-width="3"/>${T(470,50,24,'PETIT-DÉJEUNER','#fff',700)}
+ ${[150,245,340,430].map(y=>`<rect x="140" y="${y}" width="720" height="9" fill="#bdbdbd"/>`).join('')}
+ ${box(160,78,60,72,'#2a9d8f','CÉRÉALES')}${box(228,78,60,72,'#2a9d8f','CÉRÉALES')}${box(300,90,70,60,'#6d597a','THÉ')}${box(380,90,70,60,'#6d597a','THÉ')}${box(460,84,64,66,'#bc6c25','CAFÉ')}${pl(193,151,'CÉRÉALES','2,85 €')}${pl(345,151,'THÉ','1,95 €')}${pl(461,151,'CAFÉ','3,40 €')}
+ <g class="hot" data-h="an" data-k="lait">${[0,1,2].map(c=>`<rect x="${612+c*30}" y="96" width="28" height="54" rx="2" fill="#fff" stroke="#3a86ff" stroke-width="2"/><rect x="${616+c*30}" y="80" width="20" height="16" fill="#e8f1ff" stroke="#3a86ff" stroke-width="2"/>`).join('')}${T(657,130,9,'LAIT 6×1 L','#3a86ff',700)}</g>${pl(627,151,'LAIT ×6','6,30 €')}${mk('lait',700,92)}
+ ${box(756,84,64,66,'#bc6c25','CAFÉ')}<g class="hot" data-h="an" data-k="etiq">${pl(757,151,'THÉ','1,95 €')}</g>${mk('etiq',818,156)}
+ ${box(160,170,60,75,'#e76f51','MUESLI')}${box(224,170,60,75,'#e76f51','MUESLI')}${box(288,170,60,75,'#f4a261','CORN')}${box(352,170,60,75,'#f4a261','CORN')}${pl(191,254,'MUESLI','2,40 €')}${pl(319,254,'CORN','2,10 €')}
+ <g class="hot" data-h="an" data-k="trou"><rect x="420" y="168" width="110" height="77" fill="#ececec" stroke="#cfcfcf" stroke-dasharray="6 4" stroke-width="2"/></g>${pl(444,254,"CROC'MIEL",'3,20 €')}${mk('trou',520,178)}
+ ${box(540,170,64,75,'#2a9d8f','CÉRÉALES')}
+ <g class="hot" data-h="an" data-k="abime"><path d="M612 245V178l10 6 8-8 10 8 9-7 9 6 18-5v67z" fill="#2a9d8f" stroke="#231a2e" stroke-width="2"/>${T(644,214,10,'CÉRÉALES','#fff',700)}${[[620,240],[628,236],[636,241],[650,238]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5" fill="#e9c46a"/>`).join('')}</g>${pl(560,254,'CÉRÉALES','2,85 €')}${mk('abime',668,182)}
+ <g class="hot" data-h="an" data-k="envers"><rect x="690" y="170" width="64" height="75" rx="3" fill="#d9c9a3" stroke="#231a2e" stroke-width="2"/><g transform="rotate(180 722 207)">${T(722,203,9,'Code-barres','#555',400)}<rect x="702" y="208" width="40" height="14" fill="#fff"/>${[704,708,711,716,720,723,728,733,737].map(x=>`<line x1="${x}" x2="${x}" y1="209" y2="221" stroke="#000" stroke-width="1.6"/>`).join('')}</g></g>${pl(722,254,'CÉRÉALES','2,85 €')}${mk('envers',748,178)}
+ ${box(762,170,64,75,'#2a9d8f','CÉRÉALES')}
+ ${[160,214].map(x=>ok(`<rect x="${x}" y="288" width="44" height="52" rx="6" fill="#9d0208"/><rect x="${x-2}" y="280" width="48" height="12" rx="3" fill="#f2f2f2" stroke="#999"/>${T(x+22,320,8,'FRAISE','#fff',700)}`)).join('')}${pl(176,349,'FRAISE','2,60 €')}
+ <g class="hot" data-h="an" data-k="prix"><rect x="300" y="288" width="44" height="52" rx="6" fill="#f77f00"/><rect x="298" y="280" width="48" height="12" rx="3" fill="#f2f2f2" stroke="#999"/>${T(322,320,8,'ORANGE','#fff',700)}</g><rect x="291" y="349" width="62" height="16" fill="none" stroke="#bbb" stroke-dasharray="3 3"/>${mk('prix',340,292)}
+ ${[370,424].map(x=>ok(`<rect x="${x}" y="288" width="44" height="52" rx="6" fill="#7b2cbf"/><rect x="${x-2}" y="280" width="48" height="12" rx="3" fill="#f2f2f2" stroke="#999"/>${T(x+22,320,8,'MYRTILLE','#fff',700)}`)).join('')}${pl(392,349,'MYRTILLE','2,90 €')}
+ ${box(490,282,60,58,'#ffb703','MIEL')}${pl(489,349,'MIEL','4,10 €')}
+ <g class="hot" data-h="an" data-k="shamp"><rect x="604" y="276" width="36" height="64" rx="10" fill="#ff8fab" stroke="#231a2e" stroke-width="2"/><rect x="612" y="262" width="20" height="16" rx="3" fill="#fff" stroke="#231a2e" stroke-width="2"/><g transform="rotate(-90 622 310)">${T(622,314,9,'SHAMPOOING','#231a2e',700)}</g></g>${mk('shamp',640,282)}
+ ${box(668,282,60,58,'#ffb703','MIEL')}${box(740,282,60,58,'#ffb703','MIEL')}${pl(733,349,'MIEL','4,10 €')}
+ ${[160,250,340,430,520,610,700].map(x=>ok(`<rect x="${x}" y="370" width="80" height="60" rx="4" fill="#ff9f1c" stroke="#231a2e" stroke-width="2"/>${T(x+40,404,10,'JUS 6×1 L','#fff',700)}`)).join('')}
+ ${coin(3,180,480)}<rect x="140" y="439" width="720" height="34" fill="#4a4e69"/>
+ <g class="hot" data-h="an" data-k="plv"><line x1="905" y1="70" x2="905" y2="110" stroke="#555" stroke-width="3"/><rect x="872" y="110" width="118" height="170" rx="6" fill="#ffd23f" stroke="#231a2e" stroke-width="3"/>${T(931,150,22,'PROMO','#e63946',700)}${T(931,184,30,'−30 %','#231a2e',700)}${T(931,208,12,'confitures','#231a2e',600)}${T(931,238,10,"valable jusqu'au",'#231a2e',400)}${T(931,254,12,'15/11/2026','#231a2e',700)}</g>${mk('plv',980,120)}
+ ${dig(3,760,41,16)}`,'Rayon petit-déjeuner')},
+/* 5 DRIVE */()=>{const pk=S.e5.pk;
+ const slot=(loc,x,y,draw)=>`<g class="hot" data-h="loc" data-k="${loc}">${draw}<rect x="${x+8}" y="${y+76}" width="70" height="16" fill="#fff" stroke="#888"/>${T(x+43,y+88,9,loc+' · '+DR[loc][0],'#231a2e',700)}${pk[loc]?`<circle cx="${x+76}" cy="${y+6}" r="11" fill="#c2185b"/>${T(x+76,y+10,12,'×'+pk[loc],'#fff',700)}`:''}</g>`;
+ const bottle=(x,y,cap)=>[0,1].map(k=>`<rect x="${x+14+k*30}" y="${y+22}" width="24" height="50" rx="5" fill="#fff" stroke="#999" stroke-width="2"/><rect x="${x+20+k*30}" y="${y+12}" width="12" height="11" fill="${cap}"/>`).join('');
+ const cbox=(x,y,c)=>[0,1].map(k=>`<rect x="${x+10+k*34}" y="${y+12}" width="30" height="60" rx="2" fill="${c}" stroke="#231a2e" stroke-width="2"/>`).join('');
+ const bag=(x,y,c,h)=>[0,1].map(k=>`<rect x="${x+10+k*34}" y="${y+72-h}" width="30" height="${h}" rx="3" fill="${c}" stroke="#231a2e" stroke-width="2"/>`).join('');
+ return W(`<rect width="1000" height="370" fill="#e7eefc"/><rect y="370" width="1000" height="190" fill="#c9cfd8"/>
+ <rect x="300" y="10" width="400" height="34" rx="6" fill="#c2185b"/>${T(500,34,18,'PRÉPARATION DRIVE','#fff',700)}
+ <rect x="30" y="56" width="400" height="10" fill="#555"/><rect x="30" y="160" width="400" height="10" fill="#2f5d8a"/><rect x="30" y="262" width="400" height="10" fill="#2f5d8a"/><rect x="30" y="56" width="8" height="300" fill="#e07a1f"/><rect x="422" y="56" width="8" height="300" fill="#e07a1f"/>
+ ${slot('A1',38,70,bottle(38,70,'#e63946'))}${slot('A2',136,70,bottle(136,70,'#3a86ff'))}${slot('A3',234,70,cbox(234,70,'#6a4c93'))}${slot('A4',332,70,cbox(332,70,'#2a9d8f'))}
+ ${slot('B1',38,172,bag(38,172,'#6f4518',42))}${slot('B2',136,172,bag(136,172,'#8b5a2b',58))}${slot('B3',234,172,bag(234,172,'#efe9d8',56))}${slot('B4',332,172,bag(332,172,'#efe9d8',38))}
+ <rect x="470" y="60" width="200" height="300" rx="8" fill="#dfe7ea" stroke="#7d97a6" stroke-width="3"/>${T(570,82,13,'MEUBLE FRAIS','#1d3557',700)}
+ ${slot('F1',476,90,[0,1,2].map(k=>`<rect x="${490+k*20}" y="${130}" width="18" height="30" rx="3" fill="#fff" stroke="#231a2e" stroke-width="1.5"/>`).join(''))}${slot('F2',570,90,[0,1,2].map(k=>`<rect x="${584+k*20}" y="${130}" width="18" height="30" rx="3" fill="#f7a1b5" stroke="#231a2e" stroke-width="1.5"/>`).join(''))}
+ <rect x="700" y="210" width="270" height="150" rx="8" fill="#b9cfdb" stroke="#7d97a6" stroke-width="3"/><rect x="712" y="222" width="246" height="34" rx="4" fill="#eaf6fc" opacity=".8"/>${T(835,244,13,'CONGÉLATEUR −18 °C','#1d3557',700)}
+ ${slot('S1',720,262,`<rect x="736" y="276" width="66" height="54" rx="3" fill="#ffb703" stroke="#231a2e" stroke-width="2"/>${T(769,308,10,'PIZZA','#231a2e',700)}`)}${slot('S2',840,262,`<rect x="856" y="276" width="66" height="54" rx="3" fill="#ffb703" stroke="#231a2e" stroke-width="2"/>${T(889,308,10,'PIZZA','#231a2e',700)}`)}
+ ${coin(4,962,368)}<rect x="700" y="356" width="270" height="14" fill="#7d97a6"/>
+ <rect x="40" y="390" width="170" height="14" fill="#7a5a40"/><rect x="52" y="404" width="12" height="90" fill="#6b4f3a"/><rect x="186" y="404" width="12" height="90" fill="#6b4f3a"/>
+ <g class="hot" data-h="bon"><rect x="70" y="346" width="40" height="44" rx="6" fill="#333" stroke="#111" stroke-width="2"/><rect x="76" y="352" width="28" height="20" rx="2" fill="#7dd3fc"/><rect x="110" y="366" width="20" height="10" rx="3" fill="#e63946"/></g>
+ ${deco("Une tablette : « Commandes drive du jour : 1 à préparer avant 8 h 15 ».",`<rect x="140" y="356" width="56" height="34" rx="4" fill="#222"/><rect x="144" y="360" width="48" height="26" fill="#c7d2fe"/>`)}
+ ${[['AMBIANT','#c9a36b',260],['FRAIS','#3a86ff',400],['SURGELÉS','#1d3557',540]].map(([n,c,x])=>deco(`Bac « ${n} ». Choisis le bon bac pour chaque produit dans la borne.`,`<rect x="${x}" y="420" width="120" height="76" rx="6" fill="${c}" stroke="#231a2e" stroke-width="2.5"/>${T(x+60,464,13,n,'#fff',700)}`)).join('')}
+ ${dig(4,662,27,14)}`,'Préparation drive')},
+/* 6 PRIX */()=>{const head=(x,y)=>`<path d="M${x} ${y+36}a28 28 0 0 1 56 0" fill="none" stroke="#231a2e" stroke-width="6"/><rect x="${x-6}" y="${y+30}" width="16" height="26" rx="6" fill="#231a2e"/><rect x="${x+46}" y="${y+30}" width="16" height="26" rx="6" fill="#231a2e"/>`;
+ const fiche=(k,x,rot,pin,t)=>`<g class="hot" data-h="fiche" data-k="${k}"><rect x="${x}" y="66" width="96" height="140" fill="#fff" transform="rotate(${rot} ${x+48} 136)"/><circle cx="${x+48}" cy="72" r="6" fill="${pin}"/>${T(x+48,100,11,'FICHE','#231a2e',700)}${T(x+48,116,10,t,'#231a2e',400)}${[138,154,170,186].map(y=>`<line x1="${x+12}" x2="${x+84}" y1="${y}" y2="${y}" stroke="#ccc" stroke-width="3"/>`).join('')}</g>`;
+ const pr=S.solved[5]&&!S.dig[5];
+ return W(`<rect width="1000" height="360" fill="#fff0d1"/><rect y="360" width="1000" height="200" fill="#d8c3a0"/>
+ <rect x="60" y="40" width="330" height="440" fill="#f4f4f4" stroke="#231a2e" stroke-width="3"/><rect x="60" y="40" width="330" height="64" fill="#111"/>${T(225,84,30,'BLACK FRIDAY','#ffd23f',700)}
+ ${[210,320,430].map(y=>`<rect x="60" y="${y}" width="330" height="9" fill="#bdbdbd"/>`).join('')}
+ ${deco("Casques Zéphyr (marque fictive), sans fil et pliables. Il manque les étiquettes Black Friday !",[90,180,270].map(x=>`<rect x="${x-10}" y="128" width="78" height="82" rx="6" fill="#fff" stroke="#999" stroke-width="2"/>${head(x+1,138)}`).join(''))}
+ ${deco("Riz et café (produits fictifs). Leurs étiquettes ont été effacées par le Fantôme.",[80,150].map(x=>`<rect x="${x}" y="250" width="58" height="70" rx="4" fill="#efe9d8" stroke="#8a7d5a" stroke-width="2"/>${T(x+29,290,12,'RIZ','#3a3326',700)}`).join('')+[230,300].map(x=>`<rect x="${x}" y="262" width="52" height="58" rx="4" fill="#6f4518" stroke="#231a2e" stroke-width="2"/>${T(x+26,296,11,'CAFÉ','#fff',700)}`).join(''))}
+ ${deco("Des boîtes de thé. Le Fantôme n'y a pas touché.",[90,190,290].map(x=>`<rect x="${x}" y="370" width="70" height="60" rx="4" fill="#6d597a" stroke="#231a2e" stroke-width="2"/>`).join(''))}
+ <g class="hot" data-h="promo"><line x1="480" y1="40" x2="480" y2="70" stroke="#555" stroke-width="3"/><rect x="420" y="70" width="120" height="150" rx="8" fill="#111" stroke="#ffd23f" stroke-width="4"/>${T(480,104,14,'BLACK FRIDAY','#ffd23f',700)}${T(480,152,38,'−20 %','#fff',700)}${T(480,178,12,'casques Zéphyr','#ffd23f',600)}${T(480,200,10,'voir conditions','#ccc',400)}</g>
+ <rect x="580" y="44" width="390" height="190" rx="6" fill="#c89b6d" stroke="#8a6a3e" stroke-width="4"/>
+ ${fiche('1',600,-3,'#e63946','Casque')}${fiche('2',728,3,'#3a86ff','Riz')}${fiche('3',856,-2,'#13856a','Café')}
+ <rect x="560" y="300" width="420" height="16" fill="#7a5a40"/><rect x="580" y="316" width="16" height="170" fill="#6b4f3a"/><rect x="944" y="316" width="16" height="170" fill="#6b4f3a"/>
+ <g class="hot" data-h="calc"><rect x="598" y="236" width="64" height="64" rx="6" fill="#3d405b" stroke="#231a2e" stroke-width="2"/><rect x="606" y="244" width="48" height="16" rx="2" fill="#b8e0a8"/>${[0,1,2].map(r=>[0,1,2].map(c=>`<rect x="${608+c*15}" y="${265+r*11}" width="11" height="8" rx="2" fill="#ddd"/>`).join('')).join('')}</g>
+ ${pr?`<rect x="690" y="236" width="120" height="64" rx="6" fill="#e9ecef" stroke="#231a2e" stroke-width="2"/><rect x="706" y="246" width="60" height="22" rx="3" fill="#1d2b36"/>`:deco(S.solved[5]?"L'imprimante a sorti les nouvelles étiquettes. Bravo !":"Imprimante d'étiquettes : « En attente des bons prix… »",`<rect x="690" y="236" width="120" height="64" rx="6" fill="#e9ecef" stroke="#231a2e" stroke-width="2"/><rect x="706" y="246" width="60" height="22" rx="3" fill="#1d2b36"/><rect x="720" y="284" width="70" height="10" fill="#fff" stroke="#999"/>`)}
+ ${coin(5,958,290)}${deco("Un clavier. Les touches collent un peu…",`<rect x="830" y="282" width="118" height="18" rx="4" fill="#cfd2d6" stroke="#231a2e" stroke-width="2"/>`)}
+ ${dig(5,736,258,14)}`,'Poste étiquetage')},
+/* 7 CAISSE */()=>{const st=S.e7.step,angry=st>=7;
+ const person=angry?`<circle cx="300" cy="170" r="40" fill="#e0a07a"/><path d="M262 160q38-50 76 0" fill="#3d2b1f"/><path d="M282 160l12 6M318 160l-12 6" stroke="#231a2e" stroke-width="4" stroke-linecap="round"/><path d="M286 196q14-10 28 0" fill="none" stroke="#231a2e" stroke-width="4" stroke-linecap="round"/><rect x="250" y="210" width="100" height="130" rx="24" fill="#3a86ff"/><rect x="350" y="250" width="70" height="46" rx="10" fill="#c0c0c0" stroke="#231a2e" stroke-width="3"/><rect x="362" y="242" width="16" height="8" fill="#231a2e"/><rect x="392" y="242" width="16" height="8" fill="#231a2e"/>${st===7?T(300,128,26,'!!','#e63946',700):''}`
+ :`<circle cx="300" cy="170" r="40" fill="#8d5524"/><path d="M258 168q4-56 84 0q-6-22-42-30q-34 6-42 30" fill="#1b1b1b"/><circle cx="286" cy="168" r="4" fill="#231a2e"/><circle cx="314" cy="168" r="4" fill="#231a2e"/><path d="M286 190q14 ${S.e7.sat>60?10:-6} 28 0" fill="none" stroke="#231a2e" stroke-width="4" stroke-linecap="round"/><rect x="250" y="210" width="100" height="130" rx="24" fill="#e76f51"/>`;
+ return W(`<rect width="1000" height="340" fill="#dff3ea"/><rect y="340" width="1000" height="220" fill="#c3d1ca"/>
+ <rect x="520" y="40" width="250" height="160" rx="6" fill="#bde0fe" stroke="#231a2e" stroke-width="3"/><line x1="645" y1="40" x2="645" y2="200" stroke="#231a2e" stroke-width="3"/>${T(645,30,16,'ENTRÉE','#0f8a5f',700)}
+ ${deco(angry?"Client (fictif) : « Alors, vous allez m'aider, oui ? »":"Mme Lopez (cliente fictive) attend ta réponse sur la borne.",person)}
+ <rect x="80" y="340" width="520" height="34" rx="4" fill="#333"/>${[100,150,200,250,300,350,400,450,500,550].map(x=>`<line x1="${x}" x2="${x}" y1="342" y2="372" stroke="#555" stroke-width="3"/>`).join('')}
+ ${st>=3&&!angry?`<rect x="420" y="312" width="90" height="30" rx="4" fill="#fff" stroke="#231a2e" stroke-width="2"/>${T(465,332,11,'CASQUE','#231a2e',700)}`:''}${st>=4&&!angry?`<rect x="520" y="316" width="40" height="26" rx="3" fill="#6f4518" stroke="#231a2e" stroke-width="2"/>`:''}
+ <rect x="70" y="374" width="700" height="110" rx="8" fill="#0f8a5f" stroke="#231a2e" stroke-width="3"/>${T(420,440,26,'CAISSE 3','#fff',700)}
+ <rect x="650" y="300" width="20" height="74" fill="#555"/><rect x="600" y="220" width="120" height="84" rx="8" fill="#12343b" stroke="#231a2e" stroke-width="3"/>${S.solved[6]&&!S.dig[6]?'':T(660,268,14,S.solved[6]?'MERCI !':'PRÊTE','#7dffcf',700)}
+ ${deco("Tiroir-caisse : fond de caisse compté ce matin. Billets de 20 € et 10 €, pièces de 2 € à 1 centime.",`<rect x="610" y="384" width="140" height="36" rx="4" fill="#0b6b4a" stroke="#231a2e" stroke-width="2"/><rect x="664" y="398" width="32" height="8" rx="4" fill="#cde"/>`)}
+ ${deco("Présentoir : « Carte de fidélité Prix Éclair : gratuite ! » (magasin fictif)",`<rect x="800" y="210" width="90" height="120" rx="6" fill="#ffd23f" stroke="#231a2e" stroke-width="3"/>${T(845,250,13,'CARTE','#231a2e',700)}${T(845,268,13,'FIDÉLITÉ','#231a2e',700)}${T(845,292,12,'gratuite','#e63946',700)}<rect x="838" y="330" width="14" height="150" fill="#555"/>`)}
+ ${coin(5+1,926,392)}<path d="M926 470c-30-40-40-80-8-110M926 470c30-40 44-76 10-104M926 470c-4-50 2-90 0-120" stroke="#2d6a4f" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M896 470h60l-8 40h-44z" fill="#bc6c25" stroke="#231a2e" stroke-width="3"/>
+ ${dig(6,660,262,16)}`,'Caisse')},
+/* 8 BUREAU */()=>W(`<rect width="1000" height="360" fill="#3a2f4a"/><rect y="360" width="1000" height="200" fill="#2a2236"/>
+ <rect x="680" y="50" width="250" height="170" rx="6" fill="#141026" stroke="#5a4a72" stroke-width="5"/><circle cx="870" cy="100" r="26" fill="#fff6c9"/><circle cx="880" cy="92" r="24" fill="#141026"/>${[[720,90],[760,150],[820,180],[900,170]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5" fill="#fff"/>`).join('')}
+ <g class="hot" data-h="pad"><rect x="110" y="100" width="190" height="240" rx="10" fill="#4b4b5c" stroke="#111" stroke-width="4"/>${T(205,130,14,'RIDEAU MÉTALLIQUE','#ffd23f',700)}<rect x="130" y="142" width="150" height="34" rx="4" fill="#0d1b0f"/>${T(205,166,16,S.e8.inv?'8 CHIFFRES ?':'VERROUILLÉ',S.e8.inv?'#5cff8a':'#e63946',700)}${[0,1,2,3].map(r=>[0,1,2].map(c=>`<rect x="${138+c*46}" y="${188+r*36}" width="38" height="28" rx="5" fill="#d9d9e3"/>`).join('')).join('')}</g>
+ <rect x="360" y="330" width="540" height="20" fill="#6b4f3a"/><rect x="380" y="350" width="20" height="150" fill="#553c2c"/><rect x="860" y="350" width="20" height="150" fill="#553c2c"/>
+ <g class="hot" data-h="inv"><rect x="420" y="296" width="120" height="34" fill="#fff" transform="rotate(-4 480 313)"/>${T(480,318,11,'INVENTAIRE','#231a2e',700)}</g>
+ ${deco("Une tasse de café froid. Le manager est parti tôt…",`<rect x="600" y="300" width="34" height="30" rx="4" fill="#fff"/><path d="M634 306q14 0 0 16" fill="none" stroke="#fff" stroke-width="4"/>`)}
+ ${deco("Feuille de casse du jour : « 1 pot de confiture cassé, 1 paquet de céréales déchiré : enregistrés ». Des pertes connues…",`<rect x="700" y="290" width="110" height="40" fill="#fffbe6" transform="rotate(3 755 310)"/>${T(755,316,11,'FEUILLE DE CASSE','#231a2e',700)}`)}
+ ${S.e8.ok?`<g opacity=".25">`:`<g class="float hot" data-h="deco" data-m="Le Fantôme ricane : « Classe bien les pertes, si tu l'oses ! »">`}<path d="M480 300V170a70 70 0 0 1 140 0v130l-22-18-22 18-24-18-24 18-24-18z" fill="#fff" stroke="#231a2e" stroke-width="5"/><ellipse cx="528" cy="168" rx="12" ry="18" fill="#231a2e"/><ellipse cx="572" cy="168" rx="12" ry="18" fill="#231a2e"/><path d="M526 222q24 18 48 0" fill="none" stroke="#231a2e" stroke-width="5" stroke-linecap="round"/>${T(550,272,22,'−%','#e63946',700)}</g>`,'Bureau du manager')
+];
+
+/* ============ ACTIONS DANS LE DÉCOR ============ */
+$('scene').addEventListener('click',e=>{const el=e.target.closest('[data-h]');if(!el||!S||S.done)return;const h=el.dataset.h,z=S.zone,ds=el.dataset;beep('click');
+ if(h==='deco'){toast(ds.m);return}
+ if(h==='tok'){S.tok[z]=1;S.tokens++;beep('coin');toast('Jeton indice trouvé ! Il paiera un indice sans perdre de temps.','ok');save();render();return}
+ if(h==='star'){S.star=true;S.bonus+=120;beep('win');toast('Étoile bonus trouvée : +2 minutes !','ok');save();render();return}
+ if(h==='dig'){S.dig[z]=1;S.unlocked=Math.max(S.unlocked,Math.min(z+1,NZ-1));beep('coin');toast(`Chiffre ${Z[z].digit} ajouté à ton carnet !`,'ok');save();render();return}
+ ACT[z]&&ACT[z](h,ds)});
+const ACT={
+ 0(h,ds){const ks=['P','B','J','R','C'];
+  if(h==='bl')modal(`<div class="doc"><h3>BON DE LIVRAISON n° BL-7730</h3><p>Fournisseur : Distrib'Ouest · Client : Prix Éclair · Livré le 27/11/2026</p><table><thead><tr><th>Réf.</th><th>Désignation</th><th class="n">Qté livrée (cartons)</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${PR[k][0]}</td><td>${PR[k][1]}</td><td class="n">${PR[k][2]}</td></tr>`).join('')}<tr><th></th><th>Total</th><th class="n">26</th></tr></tbody></table><p><b>Information fournisseur :</b> CA250, 1 carton en rupture chez nous. Reliquat livré la semaine prochaine.</p><p><b>Réserves du client :</b> ……………………<br><b>Date et signature :</b> ……………………</p></div><p class="fict">Document fictif créé pour le jeu.</p>`);
+  if(h==='bc')modal(`<p><b>Au fond du tiroir :</b> le bon de commande !</p><div class="doc"><h3>BON DE COMMANDE n° BC-2611</h3><p>Prix Éclair commande à Distrib'Ouest · Le 23/11/2026</p><table><thead><tr><th>Réf.</th><th>Désignation</th><th class="n">Qté commandée (cartons)</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${PR[k][0]}</td><td>${PR[k][1]}</td><td class="n">${BC[k]}</td></tr>`).join('')}<tr><th></th><th>Total</th><th class="n">27</th></tr></tbody></table></div><p class="fict">Document fictif créé pour le jeu.</p>`);
+  if(h==='carton'){const i=+ds.i,c=S.e1.c;const k=c.indexOf(i);k<0?c.push(i):c.splice(k,1);if(i===DAM&&k<0)toast("Ce carton est écrasé et mouillé…",'no');save();render()}},
+ 1(h,ds){if(h==='probe'){S.e2.probe=true;beep('coin');toast('Tu as ramassé la sonde thermomètre ! Clique sur chaque produit pour le contrôler.','ok');save();render();return}
+  if(h==='prod'){const i=+ds.i,p=E2[i];if(S.solved[1]){toast('Contrôle déjà terminé.');return}
+   const set=v=>()=>{S.e2.d[i]=v;save();render()};
+   modal(`<h2>${p.n}</h2><div class="doc"><p class="fict">Étiquette du produit (fictif)</p><p><b>${p.lab}</b></p><p>État : ${p.em}</p></div>${S.e2.probe?`<p>Température mesurée à la sonde :</p><p class="big">${p.t}</p>`:`<div class="box hint">Pour connaître la température, il te faut un outil de mesure… Cherche-le dans la zone !</div>`}`,
+   S.e2.probe?[{t:'Accepter → froid positif',k:'g',f:set('pos')},{t:'Accepter → froid négatif',k:'b',f:set('neg')},{t:'Refuser',k:'p',f:set('ref')},{t:'Fermer'}]:[{t:'Fermer'}])}},
+ 2(h,ds){if(h==='cal'){modal('<h2>Calendrier de la réserve</h2><p class="big">Vendredi 27 novembre 2026</p><p>C\'est aujourd\'hui : le jour du Black Friday !</p>');return}
+  if(S.solved[2]){toast('Rangement déjà validé.');return}
+  if(h==='pack'){const k=ds.k;modal(`<h2>Pack de yaourts ${E3F[k]} (fictif) · lettre ${k}</h2><div class="doc"><p>À consommer jusqu'au :</p><p class="big">${E3[k]}</p><p>État : ${E3E[k]||'Opercule intact'}</p></div>`,[{t:'Retirer (bac retrait)',k:'p',f:()=>{S.e3.rem.push(k);save();render()}},{t:'Placer dans le frigo',k:'g',f:()=>{if(S.e3.slots.length>=5){toast('Le frigo est plein : clique sur un pack du frigo pour le reprendre.');return}S.e3.slots.push(k);save();render()}},{t:'Fermer'}])}
+  if(h==='slot'){S.e3.slots.splice(+ds.s,1);save();render()}
+  if(h==='bin'){if(S.e3.rem.length){S.e3.rem=[];save();render();toast('Bac retrait vidé : les packs reviennent sur le chariot.')}else toast('Le bac retrait est vide.')}
+  if(h==='epi'){const i=+ds.i,p=EPI[i];modal(`<h2>${p.n}</h2><div class="doc"><p><b>${p.lab}</b></p><p>État : ${p.et}</p></div><p>Le Fantôme l'a mis dans sa caisse. Que décides-tu ?</p>`,[{t:'Peut être vendu (remettre en rayon)',k:'g',f:()=>{S.e3.epi[i]='vente';save();render()}},{t:'Retirer de la vente',k:'p',f:()=>{S.e3.epi[i]='retrait';save();render()}},{t:'Fermer'}])}},
+ 3(h,ds){if(h==='ok'){toast(['RAS : ce produit est bien rangé.','Rien d\'anormal ici.','Produit bien aligné : OK.'][Math.floor(Math.random()*3)]);return}
+  if(h==='an'){const k=ds.k,a=A4[k];if(S.e4.f[k]){toast('Anomalie déjà corrigée.');return}
+   modal(`<h2>Anomalie repérée !</h2><p>${a.t}</p><p><b>${a.q}</b></p>${a.o.map((o,j)=>`<button class="opt" type="button" data-o="${j}">${o[0]}</button>`).join('')}`,[{t:'Fermer'}]);
+   document.querySelectorAll('.opt[data-o]').forEach(b=>b.onclick=()=>{if(a.o[+b.dataset.o][1]){S.e4.f[k]=1;beep('ok');close();toast('Bonne action !','ok');if(Object.keys(S.e4.f).length===NA4)solve(3);save();render()}else{b.classList.add('bad','shake');b.disabled=true;err(3);toast('Mauvaise action : −30 secondes !','no')}})}},
+ 4(h,ds){if(h==='bon'){S.e5.bon=true;save();renderTerm();modal(`<div class="doc"><h3>BON DE PRÉPARATION · Commande drive n° WEB-4471</h3><p>Client : M. Benali (client fictif) · Retrait : 27/11/2026 à 8 h 15</p><table><thead><tr><th>Réf.</th><th>Désignation</th><th class="n">Qté</th></tr></thead><tbody>${BON.map(l=>`<tr><td>${DR[l][0]}</td><td>${DR[l][1]}</td><td class="n">${ORD[l]}</td></tr>`).join('')}</tbody></table><p>Consigne : produits frais et surgelés dans les sacs isothermes.</p></div><p class="fict">Document fictif créé pour le jeu.</p>`);return}
+  if(h==='loc'){const l=ds.k,p=DR[l];if(S.solved[4]){toast('Commande déjà préparée.');return}
+   const upd=()=>{const e=$('pkn');if(e)e.textContent=S.e5.pk[l]||0};
+   modal(`<h2>Emplacement ${l}</h2><div class="doc"><p>Réf. <b>${p[0]}</b></p><p class="big" style="font-size:26px">${p[1]}</p><p class="fict">Produit fictif</p></div><p>Dans le panier de préparation : <b id="pkn">${S.e5.pk[l]||0}</b></p>`,
+   [{t:'Ajouter 1',k:'g',keep:true,f:()=>{S.e5.pk[l]=(S.e5.pk[l]||0)+1;save();upd();render()}},{t:'Retirer 1',k:'p',keep:true,f:()=>{if(S.e5.pk[l]){S.e5.pk[l]--;if(!S.e5.pk[l])delete S.e5.pk[l]}save();upd();render()}},{t:'Fermer'}])}},
+ 5(h,ds){if(h==='promo')modal('<h2>Affiche Black Friday</h2><div class="doc"><p class="big">−20 %</p><p><b>sur le prix TTC</b> des casques Zéphyr (marque fictive).</p><p>Valable le vendredi 27/11/2026 uniquement.</p></div>');
+  if(h==='fiche'){const F={'1':'<p><b>Casque audio Zéphyr</b> (produit fictif) · sans fil, pliable</p><table><tr><td>Coût d\'achat HT</td><td class="n">21,00 €</td></tr><tr><td>Prix de vente HT</td><td class="n">35,00 €</td></tr><tr><td>Taux de TVA</td><td class="n">20 %</td></tr></table>',
+   '2':'<p><b>Riz long 1 kg</b> (produit fictif)</p><table><tr><td>Prix de vente HT</td><td class="n">2,00 €</td></tr><tr><td>Taux de TVA</td><td class="n">5,5 %</td></tr></table>',
+   '3':'<p><b>Café moulu, paquet de 250 g</b> (produit fictif)</p><table><tr><td>Prix de vente HT</td><td class="n">4,00 €</td></tr><tr><td>Taux de TVA</td><td class="n">5,5 %</td></tr><tr><td>Étiquette</td><td>prix TTC + prix au kilo</td></tr></table>'};
+   modal('<h2>Fiche produit</h2><div class="doc">'+F[ds.k]+'</div>')}
+  if(h==='calc')openCalc()},
+ 6(h){},
+ 7(h){if(h==='inv'){modal(`<div class="doc"><h3>LISTING D'INVENTAIRE · Casques Zéphyr (fictif)</h3><table><tbody><tr><td>Stock lundi matin</td><td class="n">40</td></tr><tr><td>Entrées (livraison de mercredi)</td><td class="n">12</td></tr><tr><td>Ventes enregistrées en caisse (lundi → jeudi)</td><td class="n">15</td></tr><tr><td>Stock compté jeudi soir (inventaire)</td><td class="n">34</td></tr></tbody></table></div><p class="fict">Document fictif créé pour le jeu.</p>`);return}
+  if(h==='pad'){if(!S.e8.inv){ghost("Le clavier reste bloqué tant que tu ne m'as pas démasqué et que l'inventaire n'est pas fait !");return}const f=$('e8code');if(f){f.focus();toast('Tape le code dans la borne.')}}}
+};
+function calcEval(ex){const t=ex.match(/\d+(?:\.\d+)?|[+\-*/]/g);if(!t||t.join('')!==ex.replace(/\s/g,''))throw 0;const out=[],ops=[],P={'+':1,'-':1,'*':2,'/':2};let need=true;
+ const ap=()=>{const o=ops.pop(),b=out.pop(),a=out.pop();if(a==null||b==null)throw 0;out.push(o==='+'?a+b:o==='-'?a-b:o==='*'?a*b:a/b)};
+ for(const x of t){if(/\d/.test(x)){if(!need)throw 0;out.push(parseFloat(x));need=false}else{if(need){if(x==='-'&&!out.length&&!ops.length)out.push(0);else throw 0}while(ops.length&&P[ops[ops.length-1]]>=P[x])ap();ops.push(x);need=true}}
+ if(need)throw 0;while(ops.length)ap();return out[0]}
+function openCalc(){let v='';const keys=['7','8','9','÷','4','5','6','×','1','2','3','−','0',',','=','+'];
+ modal(`<h2>Calculatrice</h2><div class="calc"><div class="disp" id="cd">0</div><div class="keys">${keys.map(k=>`<button class="btn" type="button" data-k="${k}">${k}</button>`).join('')}<button class="btn p" type="button" data-k="C" style="grid-column:span 4">Effacer</button></div></div>`,[{t:'Fermer'}]);
+ const d=$('cd');document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+  if(k==='C')v='';else if(k==='='){try{const ex=v.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.');let r=calcEval(ex);if(!isFinite(r))throw 0;r=Math.round(r*10000)/10000;v=String(r).replace('.',',')}catch(e){v='';d.textContent='Erreur';return}}else v+=k;d.textContent=v||'0'})}
+
+/* ============ INDICES ============ */
+const WAIT=[0,120,240];
+function hintState(z){const n=S.hints[z]||0;if(n>=3)return{n,ready:false,label:'Indices 3/3'};
+ const aide=S.mode==='aide',inZone=S.elapsed-(S.t0[z]||0),wait=aide?0:Math.max(0,WAIT[n]-inZone);
+ const cost=aide?'gratuit':S.tokens>0?'1 jeton':`−${n+1} min`;
+ return{n,ready:wait===0,label:wait?`Indice ${n+1} dans ${fmt(wait)}`:`Indice ${n+1}/3 · ${cost}`}}
+function updHint(){const b=$('bHint');if(!b||!S)return;const h=hintState(S.zone);b.textContent=h.label;b.disabled=!h.ready}
+function hint(){const z=S.zone,h=hintState(z);if(!h.ready)return;let c;
+ if(S.mode==='aide')c='Indice gratuit (mode coup de pouce).';else if(S.tokens>0){S.tokens--;c='1 jeton utilisé.'}else{S.bonus-=60*(h.n+1);S.malus+=60*(h.n+1);c=`−${h.n+1} min au chrono.`}
+ S.hints[z]=h.n+1;toast(c);save();render()}
+
+/* ============ BORNE ÉQUIPIER ============ */
+function hintBox(z){const n=S.hints[z]||0;return (n?`<div class="box hint"><b>Indices reçus</b><ol class="steps">${H[z].slice(0,n).map(t=>`<li>${t}</li>`).join('')}</ol></div>`:'')}
+function head(z,title){const last=z===NZ-1;
+ return `<div class="termhead"><span>Mission ${z+1}</span><div class="row"><button class="btn s" type="button" id="bSpeak">Écouter</button>${(S.solved[z]&&!last)||S.done?'':`<button class="btn s" type="button" id="bHint">Indice</button>`}</div></div><h2>${title}</h2>`}
+function doneBox(z){if(!S.solved[z]||z===NZ-1)return '';if(!S.dig[z])return `<div class="box win"><b>Zone réussie !</b><br>Un chiffre-code s'est allumé <b>quelque part dans le décor</b>. Trouve-le et clique dessus.</div>`;
+ return `<div class="box win"><b>Chiffre ${Z[z].digit} dans ton carnet.</b></div><button class="btn p" type="button" id="bNext">Zone suivante →</button>`}
+function renderTerm(){const z=S.zone,t=$('term');t.innerHTML=TERM[z]();
+ const bh=$('bHint');if(bh)bh.onclick=hint;updHint();
+ const bs=$('bSpeak');if(bs)bs.onclick=()=>speak(t.querySelector('h2').textContent+'. '+(t.querySelector('.mission')?.textContent||''));
+ const bn=$('bNext');if(bn)bn.onclick=()=>goZone(z+1);
+ BIND[z]&&BIND[z]()}
+function solve(z){if(S.solved[z])return;S.solved[z]=1;S.t1[z]=S.elapsed;beep('win');save();render();
+ const m=['Grrr… tu as démasqué ma livraison truquée.','Zut ! La chaîne du froid est sauvée.','Mes dates mélangées… démasquées !','Mon rayon saboté est déjà réparé ?!','Une commande drive parfaite… insupportable !','Tes calculs sont justes… je déteste ça !','Une cliente ravie ET un client calmé… NON !'];
+ if(m[z])setTimeout(()=>ghost(m[z]),400)}
+function shake(){const t=$('term');t.classList.add('shake');setTimeout(()=>t.classList.remove('shake'),400)}
+const AIDE=t=>S.mode==='aide'?`<div class="box rule"><b>Coup de pouce :</b> ${t}</div>`:'';
+const TERM=[
+ ()=>{const z=0,cnt={};S.e1.c.forEach(i=>cnt[C1[i]]=(cnt[C1[i]]||0)+1);const ks=['P','B','J','R','C'];
+  return head(z,'La livraison truquée')+`<div class="mission"><p>Le chauffeur attend ta signature. Avant de signer, tu dois contrôler la livraison et préparer tes réserves.</p><ol class="steps"><li>Trouve les documents cachés sur le quai.</li><li>Pointe les cartons de la palette (clic) : ils ne portent que leur référence.</li><li>Remplis la fiche de contrôle.</li></ol></div>
+  ${AIDE('cartons pointés par référence : '+Object.keys(PR).map(k=>PR[k][0]+' : '+(cnt[k]||0)).join(' · '))}
+  ${hintBox(z)}${S.solved[z]?`<div class="box rule"><b>Réserves écrites sur le BL :</b> manque 1 BI200, 1 RI1K, 1 CA250 · 1 JO1L abîmé · 1 carton CH100 non commandé, refusé. Le 4e CA250 est attendu en reliquat.</div>`:`
+  <h3>Fiche de contrôle</h3><table class="mini"><thead><tr><th>Réf.</th><th>Cartons reçus sur la palette</th></tr></thead><tbody>${ks.map(k=>`<tr><td><b>${PR[k][0]}</b></td><td class="q"><input data-r="${k}" inputmode="numeric" value="${esc(S.e1.r[k])}" autocomplete="off" aria-label="Cartons reçus ${PR[k][0]}"></td></tr>`).join('')}</tbody></table>
+  <label for="e1d">Référence du carton abîmé</label><select id="e1d"><option value="">Choisis…</option>${Object.keys(PR).map(k=>`<option value="${k}" ${S.e1.dam===k?'selected':''}>${PR[k][0]}</option>`).join('')}</select>
+  <label for="e1x">Un carton n'est sur aucun document. Que fais-tu ?</label><select id="e1x">${E1N.map(([v,t])=>`<option value="${v}" ${S.e1.nc===v?'selected':''}>${t}</option>`).join('')}</select>
+  <p><b>Le bon de livraison contient-il tout ce qui a été commandé ?</b></p>${E1B.map((o,j)=>`<button type="button" class="opt ${S.e1.bc===j?'sel':''}" data-q="${j}">${o[0]}</button>`).join('')}
+  <button class="btn p" type="button" id="bVal">Valider le contrôle</button>`}${doneBox(z)}`},
+ ()=>{const z=1,lab={pos:['froid +','ok'],neg:['froid −','bl'],ref:['refusé','no']};return head(z,'Alerte chaîne du froid')+`<div class="mission"><p>Ces 8 produits sortent du camion. Contrôle chacun : température ET emballage. Puis refuse-le, ou accepte-le et range-le au bon endroit.</p></div>
+  ${AIDE('−11 °C est plus chaud que −18 °C. Une température égale à la limite est acceptée.')}
+  <ul class="list">${E2.map((p,i)=>`<li><span>${p.n}</span>${S.e2.d[i]?`<span class="tag ${lab[S.e2.d[i]][1]}">${lab[S.e2.d[i]][0]}</span>`:'<span class="tag">à contrôler</span>'}</li>`).join('')}</ul>
+  ${hintBox(z)}${S.solved[z]?'<div class="box rule">Température dépassée ou emballage abîmé : refus. Frais en froid positif, surgelés en froid négatif.</div>':`<button class="btn p" type="button" id="bVal" ${Object.keys(S.e2.d).length<E2.length?'disabled':''}>Valider mes contrôles</button>`}${doneBox(z)}`},
+ ()=>{const z=2;return head(z,'Le mélange des dates')+`<div class="mission"><p>Deux missions dans la réserve :</p><ol class="steps"><li>Range les packs de yaourts : ceux qui ne doivent plus être vendus vont au bac retrait, les autres au frigo (place 1 = devant = pris en premier).</li><li>Le Fantôme a rempli sa caisse de produits. Décide pour chacun : vente possible ou retrait ?</li></ol></div>
+  <div class="box">Frigo : <b style="font:700 22px Fredoka,sans-serif;letter-spacing:6px">${[0,1,2,3,4].map(s=>S.e3.slots[s]||'_').join(' ')}</b><br>Bac retrait : <b>${S.e3.rem.join(' ')||'vide'}</b><br>Caisse du Fantôme : ${EPI.map((p,i)=>`${['Biscuits','Conserve','Salade'][i]} <span class="tag ${S.e3.epi[i]==='vente'?'ok':S.e3.epi[i]?'no':''}">${S.e3.epi[i]||'?'}</span>`).join(' ')}</div>
+  <p class="fict">Clique sur un pack du frigo pour le reprendre, ou sur le bac pour le vider.</p>
+  ${hintBox(z)}${S.solved[z]?'<div class="box rule">Mot trouvé : <b>STOCK</b>. DLC dépassée ou emballage abîmé : retrait. DDM dépassée : la vente reste autorisée.</div>':`<button class="btn p" type="button" id="bVal" ${S.e3.slots.length<5||!S.e3.rem.length||Object.keys(S.e3.epi).length<3?'disabled':''}>Valider la réserve</button>`}${doneBox(z)}`},
+ ()=>{const z=3,n=Object.keys(S.e4.f).length;return head(z,'Le rayon saboté')+`<div class="mission"><p>Le Fantôme a piégé le rayon. Trouve les ${NA4} anomalies dans le décor et choisis la bonne action. Attention : chaque mauvaise action coûte 30 secondes.</p></div>
+  <div class="box"><b>Anomalies corrigées : ${n} / ${NA4}</b><div class="meter" style="margin-top:6px"><i style="width:${n/NA4*100}%"></i></div></div>
+  ${hintBox(z)}${S.solved[z]?'<div class="box rule">Rayon vendeur : produits lourds en bas, aucun vide, un prix juste sous chaque produit, facing fait, aucun produit abîmé, chaque produit dans sa famille, affiches à jour.</div>':''}${doneBox(z)}`},
+ ()=>{const z=4,pk=S.e5.pk,lines=Object.keys(pk);return head(z,'La commande drive')+`<div class="mission"><p>M. Benali (client fictif) vient chercher sa commande à 8 h 15. Trouve le bon de préparation, prends les bons produits dans les bonnes quantités, puis range chacun dans le bon bac.</p></div>
+  ${AIDE('compare la référence du bon avec celle écrite sous chaque emplacement.')}
+  <div class="box"><b>Panier de préparation</b>${lines.length?`<table class="mini"><tbody>${lines.map(l=>`<tr><td>${l} · ${DR[l][0]}<br><small>${DR[l][1]}</small></td><td>×${pk[l]}</td><td><select data-bac="${l}" aria-label="Bac pour ${DR[l][1]}">${BACS.map(([v,t])=>`<option value="${v}" ${S.e5.bac[l]===v?'selected':''}>${t}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`:'<p class="fict">Vide. Clique sur un emplacement pour prendre un produit.</p>'}</div>
+  ${hintBox(z)}${S.solved[z]?'<div class="box rule">Commande conforme : bonnes références, bonnes quantités, et la chaîne du froid respectée jusqu\'au client.</div>':`<button class="btn p" type="button" id="bVal" ${!lines.length?'disabled':''}>Valider la commande</button>`}${doneBox(z)}`},
+ ()=>{const z=5,bad=S.e6.bad||[];const f=(k,l)=>`<div><label for="e6${k}">${l}</label><input id="e6${k}" class="${bad.includes(k)?'bad':''}" inputmode="decimal" value="${esc(S.e6[k])}" autocomplete="off"></div>`;
+  return head(z,'Les étiquettes effacées')+`<div class="mission"><p>Le Fantôme a effacé les prix. Retrouve les informations dans le décor et calcule tout. Écris les prix avec une virgule (exemple : 12,50).</p></div>
+  ${AIDE('Prix TTC = Prix HT × (1 + taux de TVA). Prix remisé = Prix TTC × (1 − taux de remise).')}
+  ${hintBox(z)}${S.solved[z]?'<div class="box rule">Casque : 42,00 € → 33,60 € (économie 8,40 €). Riz : 2,11 €. Café : 4,22 €, soit 16,88 € le kilo.</div>':`
+  <h3>Casque Zéphyr</h3><div class="grid2">${f('a','Prix TTC (€)')}${f('b','Prix Black Friday (€)')}</div>${f('c','Économie pour le client (€)')}
+  <h3 style="margin-top:12px">Épicerie</h3><div class="grid2">${f('d','Riz 1 kg : prix TTC (€)')}${f('e','Café 250 g : prix TTC (€)')}</div>${f('f','Café : prix au kilo (€/kg)')}
+  <div style="margin-top:12px"><button class="btn p" type="button" id="bVal">Imprimer les étiquettes</button></div>`}${doneBox(z)}`},
+ ()=>{const z=6,st=S.e7.step,s=E7[Math.min(st,NE7-1)];let body='';
+  if(S.solved[z])body='<div class="box rule">Accueil, questions ouvertes, conseil adapté, service associé, total et monnaie justes, fidélisation, prise de congé… et une réclamation bien traitée !</div>';
+  else if(s.type==='total')body=`<div class="say">${s.say}</div><label for="e7t">${s.q}</label><input id="e7t" inputmode="decimal" value="${esc(S.e7.tot)}" autocomplete="off"><div style="margin-top:10px"><button class="btn p" type="button" id="bTot">Valider le total</button></div>`;
+  else if(s.type==='coins'){const sum=S.e7.coins.reduce((a,b)=>a+b,0);body=`<div class="say">${s.say}</div><p><b>${s.q}</b></p><div class="box">Monnaie préparée : <b style="font:700 22px Fredoka,sans-serif">${eur(sum)}</b><br><small>${S.e7.coins.map(eur).join(' + ')||'rien pour l\'instant'}</small></div><div class="money">${COINS.map(([v,l])=>`<button type="button" class="btn s" data-c="${v}">${l}</button>`).join('')}</div><div class="row"><button class="btn s" type="button" id="bUndo">Annuler la dernière</button><button class="btn p" type="button" id="bGive">Rendre la monnaie</button></div>`}
+  else if(s.type==='order')body=`<div class="say">${s.say}</div><p><b>${s.q}</b></p><div class="order">${s.items.map((it,j)=>{const p=S.e7.ord.indexOf(j);return `<button type="button" class="btn ${p>=0?'g':''}" data-it="${j}" ${p>=0?'disabled':''}>${p>=0?(p+1)+'. ':''}${it}</button>`}).join('')}</div>`;
+  else body=`<div class="say">${s.say}</div><p><b>${s.q}</b></p>${s.o.map((o,j)=>`<button type="button" class="opt" data-o="${j}">${o[0]}</button>`).join('')}`;
+  return head(z,st>=7?'Rebondissement : la réclamation':'La cliente du Black Friday')+`<div class="mission"><p>${st>=7?'Un client mécontent arrive. Garde ton calme !':'Accueille, conseille et encaisse Mme Lopez (cliente fictive).'}</p></div>
+  <div class="box"><div class="row" style="justify-content:space-between"><b>Satisfaction client</b><span>${S.e7.sat} %</span></div><div class="meter" style="margin-top:6px"><i style="width:${S.e7.sat}%;background:${S.e7.sat>50?'#13856a':'#e63946'}"></i></div><p class="fict">Étape ${Math.min(st+1,NE7)} / ${NE7}</p></div>
+  ${hintBox(z)}${body}${doneBox(z)}`},
+ ()=>{const z=7,e=S.e8;let body;
+  if(!e.ok)body=`${D8.map((d,i)=>`<div class="box"><p>${d[0]}</p><div class="row"><button type="button" class="btn s ${e.d[i]==='c'?'g':''}" data-d="${i}" data-v="c">Démarque connue</button><button type="button" class="btn s ${e.d[i]==='i'?'g':''}" data-d="${i}" data-v="i">Démarque inconnue</button></div></div>`).join('')}<button class="btn p" type="button" id="bVal" ${Object.keys(e.d).length<D8.length?'disabled':''}>Démasquer le Fantôme</button>`;
+  else if(!e.inv)body=`<div class="box win"><b>Fantôme démasqué !</b> Mais combien a-t-il « volé » ? Trouve le listing d'inventaire dans le bureau.</div><div class="grid2"><div><label for="e8s">Stock théorique (calculé)</label><input id="e8s" inputmode="numeric" value="${esc(e.st)}" autocomplete="off"></div><div><label for="e8e">Casques manquants (écart)</label><input id="e8e" inputmode="numeric" value="${esc(e.ec)}" autocomplete="off"></div></div><div style="margin-top:10px"><button class="btn p" type="button" id="bInv">Valider l'inventaire</button></div>`;
+  else body=`<div class="box win"><b>Inventaire juste !</b> Le clavier du rideau est débloqué.</div><div class="box rule">Code du rideau (8 chiffres) : les 7 chiffres de ton carnet dans l'ordre des zones, puis le nombre de casques manquants.</div><label for="e8code">Code du rideau</label><input id="e8code" inputmode="numeric" maxlength="8" value="${esc(e.code)}" autocomplete="off" style="font:700 26px Fredoka,sans-serif;letter-spacing:6px"><div style="margin-top:10px"><button class="btn p" type="button" id="bOpen">Ouvrir le rideau</button></div>`;
+  return head(z,'Démasque le Fantôme')+`<div class="mission"><p>Le Fantôme, c'est la <b>démarque</b> : les pertes du magasin. Classe chaque situation, fais l'inventaire, puis ouvre le rideau.</p></div>${hintBox(z)}${body}`}
+];
+const BIND=[
+ ()=>{document.querySelectorAll('[data-r]').forEach(el=>el.oninput=()=>{S.e1.r[el.dataset.r]=el.value;save()});
+  const d=$('e1d');if(d)d.onchange=()=>{S.e1.dam=d.value;save()};const x=$('e1x');if(x)x.onchange=()=>{S.e1.nc=x.value;save()};
+  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{S.e1.bc=+b.dataset.q;save();renderTerm()});
+  const v=$('bVal');if(v)v.onclick=()=>{let bad=0;for(const k in GOOD1)if(num(S.e1.r[k])!==GOOD1[k])bad++;if(S.e1.dam!=='J')bad++;if(S.e1.nc!=='ref')bad++;if(S.e1.bc==null||!E1B[S.e1.bc][1])bad++;
+   if(!bad){solve(0);toast('Livraison contrôlée, réserves prêtes. Bravo !','ok')}else{err(0);shake();toast(`${bad} réponse${bad>1?'s':''} fausse${bad>1?'s':''} sur la fiche (−30 s). Recompte et relis les documents !`,'no')}}},
+ ()=>{const v=$('bVal');if(v)v.onclick=()=>{let bad=0;E2.forEach((p,i)=>{if(S.e2.d[i]!==p.ok)bad++});if(!bad){solve(1);toast('Contrôle parfait : 3 refus, et chaque produit au bon froid !','ok')}else{err(1);shake();toast(`${bad} décision${bad>1?'s':''} incorrecte${bad>1?'s':''} (−30 s). Température, emballage, et lieu de stockage !`,'no')}}},
+ ()=>{const v=$('bVal');if(v)v.onclick=()=>{const okR=[...S.e3.rem].sort().join('')==='XZ',okF=S.e3.slots.join('')==='STOCK',okE=EPI.every((p,i)=>S.e3.epi[i]===p.ok);
+   if(okR&&okF&&okE){solve(2);toast('Réserve parfaite ! Les lettres du frigo forment le mot STOCK.','ok')}else{err(2);shake();toast((!okR?'Le bac retrait n\'est pas bon. ':'')+(!okF?'L\'ordre du frigo n\'est pas bon. ':'')+(!okE?'Une décision sur la caisse du Fantôme est fausse. ':'')+'(−30 s)','no')}}},
+ ()=>{},
+ ()=>{document.querySelectorAll('[data-bac]').forEach(el=>el.onchange=()=>{S.e5.bac[el.dataset.bac]=el.value;save()});
+  const v=$('bVal');if(v)v.onclick=()=>{const pk=S.e5.pk;let badP=0,badB=0;const all=new Set([...Object.keys(pk),...Object.keys(ORD)]);all.forEach(l=>{if((pk[l]||0)!==(ORD[l]||0))badP++});Object.keys(pk).forEach(l=>{if(S.e5.bac[l]!==DR[l][2])badB++});
+   if(!badP&&!badB){solve(4);toast('Commande drive parfaite, prête pour 8 h 15 !','ok')}else{err(4);shake();toast((badP?`${badP} ligne${badP>1?'s':''} du panier fausse${badP>1?'s':''} (produit ou quantité). `:'')+(badB?`${badB} produit${badB>1?'s':''} dans le mauvais bac. `:'')+'(−30 s)','no')}}},
+ ()=>{['a','b','c','d','e','f'].forEach(k=>{const el=$('e6'+k);if(el)el.oninput=()=>{S.e6[k]=el.value;save()}});
+  const v=$('bVal');if(v)v.onclick=()=>{const want={a:42,b:33.6,c:8.4,d:2.11,e:4.22,f:16.88},bad=[];for(const k in want)if(!near(num(S.e6[k]),want[k]))bad.push(k);S.e6.bad=bad;
+   if(!bad.length){solve(5);toast('Six prix justes : étiquettes imprimées !','ok')}else{err(5);renderTerm();toast(`${bad.length} prix faux, en rouge (−30 s). Vérifie tes calculs.`,'no')}}},
+ ()=>{const st=S.e7.step,s=E7[Math.min(st,NE7-1)];if(S.solved[6])return;const next=()=>{S.e7.step++;save();render()};
+  document.querySelectorAll('.opt[data-o]').forEach(b=>b.onclick=()=>{const o=s.o[+b.dataset.o];if(o[1]){beep('ok');toast(o[2],'ok');if(st===NE7-1){S.e7.step=NE7;solve(6)}else next()}else{b.classList.add('bad','shake');b.disabled=true;err(6);toast(o[2]+' (−30 s)','no')}});
+  const t=$('e7t');if(t)t.oninput=()=>{S.e7.tot=t.value;save()};
+  const bt=$('bTot');if(bt)bt.onclick=()=>{if(near(num(S.e7.tot),37.82)){beep('ok');toast('Total juste : 37,82 €.','ok');next()}else{err(6);toast('Ce n\'est pas le bon total (−30 s). Casque Black Friday + café TTC.','no');renderTerm()}};
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.e7.coins.push(+b.dataset.c);beep('click');save();renderTerm()});
+  const bu=$('bUndo');if(bu)bu.onclick=()=>{S.e7.coins.pop();save();renderTerm()};
+  const bg=$('bGive');if(bg)bg.onclick=()=>{const sum=S.e7.coins.reduce((a,b)=>a+b,0);if(sum===1218){beep('ok');toast(S.e7.coins.length<=6?'Monnaie juste, avec le moins de pièces possible : bravo !':'Monnaie juste : 12,18 €.','ok');next()}else{err(6);toast(`La cliente recompte : ${eur(sum)}… ce n'est pas la bonne somme (−30 s) !`,'no');S.e7.coins=[];save();renderTerm()}};
+  document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{S.e7.ord.push(+b.dataset.it);if(S.e7.ord.length===4){if(S.e7.ord.join()===E7[7].good.join()){beep('ok');toast('Le client se calme : tu l\'as écouté et compris.','ok');S.e7.step++}else{err(6);S.e7.ord=[];toast('L\'ordre n\'est pas bon (−30 s). Par quoi commence-t-on face à un client énervé ?','no')}}save();render()})},
+ ()=>{const e=S.e8;document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{e.d[b.dataset.d]=b.dataset.v;save();renderTerm()});
+  const v=$('bVal');if(v)v.onclick=()=>{let bad=0;D8.forEach((d,i)=>{if(e.d[i]!==d[1])bad++});if(!bad){e.ok=true;beep('win');ghost('NOOON ! Démasqué… Je ne suis que de la démarque ! Mais combien t\'ai-je pris, hein ?');save();render()}else{err(7);shake();toast(`${bad} situation${bad>1?'s':''} mal classée${bad>1?'s':''} (−30 s). Perte vue et enregistrée, ou écart inexpliqué ?`,'no')}};
+  const s=$('e8s'),c=$('e8e');if(s)s.oninput=()=>{e.st=s.value;save()};if(c)c.oninput=()=>{e.ec=c.value;save()};
+  const bi=$('bInv');if(bi)bi.onclick=()=>{const okS=num(e.st)===37,okE=Math.abs(num(e.ec))===3;if(okS&&okE){e.inv=true;S.solved[7]=1;S.t1[7]=S.elapsed;beep('win');save();render()}else{err(7);toast((!okS?'Le stock théorique est faux. ':'')+(!okE?'L\'écart est faux. ':'')+'(−30 s)','no');renderTerm()}};
+  const k=$('e8code');if(k)k.oninput=()=>{e.code=k.value.replace(/\D/g,'');save()};
+  const o=$('bOpen');if(o)o.onclick=()=>{if(e.code===K('=MTM0YzN4IzM'))finish();else{err(7);toast('Code refusé (−30 s). Les 7 chiffres du carnet dans l\'ordre, puis l\'écart.','no')}}}
+];
+
+/* ============ FIN ET BILAN ============ */
+function score(){let s=0;for(let z=0;z<NZ;z++){if(S.solved[z])s+=Math.max(30,100-(S.hints[z]||0)*15-(S.err[z]||0)*5-(S.help[z]?50:0))}const r=rem();if(r>0)s+=Math.floor(r/10);s+=Object.keys(S.tok).length*5+(S.star?10:0);return s}
+function bilan(){const d=new Date(S.date),L=[];
+ L.push('BILAN – Escape game « Le Fantôme de la Démarque »','CAP Équipier polyvalent du commerce – magasin fictif Prix Éclair','',
+ 'Joueur(s) : '+players(),'Classe : '+S.classe,'Date : '+d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),'Mode : '+(S.mode==='aide'?'coup de pouce (activé par l\'enseignante)':'standard'),'',
+ 'Temps de jeu : '+fmt(S.elapsed)+'  (objectif : 55:00)','Temps restant : '+(rem()<0?'en retard de '+fmt(rem()):fmt(rem())),'Pénalités (erreurs et indices) : '+fmt(S.malus),'Jetons trouvés : '+Object.keys(S.tok).length+'/7  ·  Étoile bonus : '+(S.star?'oui':'non'),'');
+ Z.forEach((z,i)=>{const dur=S.t0[i]!=null&&S.t1[i]!=null?fmt(S.t1[i]-S.t0[i]):'–';L.push(`${S.solved[i]?'[RÉUSSIE]':'[ NON   ]'} ${i+1}. ${z.name}${S.help[i]?'  (débloquée par l\'enseignante)':''}`,`      Compétences : ${z.comp}`,`      Erreurs : ${S.err[i]||0}  ·  Indices : ${S.hints[i]||0}/3  ·  Durée : ${dur}`)});
+ L.push('','Score : '+score()+' points','Mission terminée : '+(S.done?'OUI, rideau ouvert':'non, en cours'));return L.join('\n')}
+function fileName(){const n=players().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/gi,'_').slice(0,40);return `bilan_escape_${n}_${new Date().toISOString().slice(0,10)}.txt`}
+function downloadBilan(){const txt=bilan(),name=fileName();
+ if(DL){DL.save({filename:name,data:txt}).then(()=>toast('Bilan enregistré sur ce poste.','ok')).catch(e=>toast(e&&e.code==='declined'?'Enregistrement annulé.':'Enregistrement impossible ici : utilise « Copier le bilan ».','no'));return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Bilan téléchargé dans le dossier Téléchargements.','ok')}catch(e){toast('Téléchargement impossible : utilise « Copier le bilan ».','no')}}
+function copyBilan(){try{navigator.clipboard.writeText(bilan()).then(()=>toast('Bilan copié !','ok'),()=>toast('Copie refusée par le navigateur.','no'))}catch(e){toast('Copie impossible.','no')}}
+function showBilan(){modal(`<h2>Mon bilan</h2><p class="fict">La partie s'enregistre toute seule sur ce poste. Tu peux aussi télécharger ton bilan pour le rendre à ton enseignante.</p><pre class="bilan">${esc(bilan())}</pre>`,[{t:'Télécharger mon bilan',k:'p',keep:true,f:downloadBilan},{t:'Copier le bilan',keep:true,f:copyBilan},{t:'Espace enseignante',f:()=>setTimeout(teacher,50)},{t:'Fermer'}],true)}
+function finish(){S.done=true;S.endAt=new Date().toISOString();save();beep('win');downloadBilan();
+ for(let i=0;i<90;i++){const c=document.createElement('i');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=['#ffd23f','#e63946','#13856a','#3a86ff','#8338ec'][i%5];c.style.animationDuration=2+Math.random()*2.5+'s';c.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),5200)}
+ const r=rem();
+ modal(`<div class="endstage"><span>BIENVENUE CHEZ PRIX ÉCLAIR !</span><div class="shutter"></div></div>
+ <h2>Mission accomplie, ${esc(players())} !</h2><p>Le rideau se lève, les clients du Black Friday entrent… et le Fantôme de la Démarque a disparu.</p>
+ <div class="grid2"><div class="box"><b>Temps</b><br>${fmt(S.elapsed)} ${r>=0?'· en avance de '+fmt(r):'· retard de '+fmt(r)}</div><div class="box"><b>Score</b><br>${score()} points</div></div>
+ <div class="box rule"><h3>À noter dans ton cahier</h3><ol class="steps">
+ <li>À la réception, je compare le bon de livraison avec les colis reçus ET avec le bon de commande. S'il y a un problème, j'écris des <b>réserves précises</b> avant de signer.</li>
+ <li>Je contrôle la température ET l'emballage des produits frais et surgelés. Température de l'étiquette dépassée = <b>chaîne du froid</b> rompue : je refuse. Surgelé : −18 °C ou moins.</li>
+ <li><b>DLC</b> (« à consommer jusqu'au ») dépassée : vente interdite. <b>DDM</b> (« à consommer de préférence avant ») dépassée : vente autorisée. La date la plus proche va devant.</li>
+ <li>En rayon : produits lourds en bas, pas de vide, un prix juste pour chaque produit, facing, aucun produit abîmé, chaque produit dans sa famille, affiches à jour.</li>
+ <li>Pour une commande client, je vérifie la <b>référence</b> et la <b>quantité</b>, et je respecte le froid (sacs isothermes).</li>
+ <li><b>Prix TTC</b> = Prix HT × (1 + taux de TVA). <b>Prix remisé</b> = Prix TTC × (1 − taux de remise).</li>
+ <li>Avec le client : sourire et bonjour, questions ouvertes, conseil adapté, service associé, monnaie juste, merci et au revoir. Réclamation : écouter, reformuler, proposer une solution, remercier.</li>
+ <li><b>Stock théorique</b> = stock de départ + entrées − ventes. Un écart inexpliqué à l'inventaire = <b>démarque inconnue</b>.</li></ol></div>`,
+ [{t:'Télécharger mon bilan',k:'p',keep:true,f:downloadBilan},{t:'Copier le bilan',keep:true,f:copyBilan},{t:'Voir le bilan',f:()=>setTimeout(showBilan,50)}],true);render()}
+
+/* ============ ENSEIGNANTE ============ */
+function teacher(){modal(`<h2>Espace enseignante</h2><label for="tc">Code enseignante</label><input id="tc" type="password" autocomplete="off">`,[{t:'Entrer',k:'p',keep:true,f:()=>{if($('tc').value.trim().toUpperCase()===K('==gNyAjMSlUQMNUR'))setTimeout(teacherPanel,30);else toast('Code incorrect.','no')}},{t:'Fermer',f:()=>{if(!S.started)setTimeout(intro,30)}}])}
+function teacherPanel(){const z=S?S.zone:0;const back=()=>{if(!S.started)setTimeout(intro,30)};modal(`<h2>Espace enseignante</h2><p>Équipe : <b>${esc(S&&S.started?players():'–')}</b> · zone en cours : <b>${z+1}. ${Z[z].name}</b> · mode : <b>${S.mode==='aide'?'coup de pouce':'standard'}</b></p>
+ <ul class="steps"><li><b>Coup de pouce</b> : indices gratuits et immédiats, rappels affichés, pas de pénalité. Noté dans le bilan.</li><li><b>Débloquer</b> : valide la zone en cours pour une équipe bloquée. Noté dans le bilan.</li></ul>`,
+ [{t:S.mode==='aide'?'Désactiver le coup de pouce':'Activer le coup de pouce',k:'b',f:()=>{S.mode=S.mode==='aide'?'std':'aide';if(S.started){save();render()}else toast(S.mode==='aide'?'Coup de pouce activé pour la prochaine partie.':'Coup de pouce désactivé.');back()}},
+  {t:'Débloquer la zone en cours',k:'g',f:()=>{if(!S||!S.started||S.done){back();return}S.help[z]=1;if(z===NZ-1){S.e8.ok=true;S.e8.inv=true;S.solved[z]=1;S.e8.code=K('=MTM0YzN4IzM')}else{S.solved[z]=1;S.t1[z]=S.elapsed;S.dig[z]=1;S.unlocked=Math.max(S.unlocked,z+1)}save();render()}},
+  {t:'Effacer la partie de ce poste',k:'p',f:()=>setTimeout(()=>modal('<h2>Effacer la partie ?</h2><p>La sauvegarde de ce poste sera supprimée. Pense à télécharger le bilan avant.</p>',[{t:'Oui, effacer',k:'p',f:()=>{try{localStorage.removeItem(SAVE)}catch(e){}S=fresh();render();setTimeout(intro,30)}},{t:'Annuler'}]),30)},
+  {t:'Télécharger le bilan',keep:true,f:()=>{if(S&&S.started)downloadBilan()}},{t:'Fermer',f:back}])}
+
+/* ============ ACCUEIL ============ */
+function intro(){const old=load();
+ modal(`<div class="intro"><h1>Alerte au magasin : le Fantôme de la Démarque</h1>
+ <p class="fict" style="margin-top:-4px">Escape game créé par Isabelle Léger</p>
+ <p><b>Vendredi, 7 h 05.</b> Dans 55 minutes, ton magasin <b>Prix Éclair</b> (magasin fictif) ouvre pour le Black Friday.</p>
+ <p>Cette nuit, le <b>Fantôme de la Démarque</b> a tout saboté : livraison truquée, produits réchauffés, dates mélangées, rayon piégé, commande drive en vrac, prix effacés… Et il a verrouillé le rideau métallique avec un <b>code à 8 chiffres</b>.</p>
+ <p>Toi, équipier polyvalent, tu remets le magasin en ordre, zone par zone. <b>Fouille chaque décor</b> : documents, outils, chiffres-codes et jetons sont cachés. Lis tout, compte tout, vérifie tout : <b>chaque erreur coûte 30 secondes</b>, et les indices se méritent.</p>
+ <div class="box"><b>En binôme ?</b> Le <b>pilote</b> tient la souris. Le <b>contrôleur</b> lit les documents et vérifie avant de valider. On échange à chaque zone !</div>
+ ${old&&old.started?`<div class="box win"><b>Partie sauvegardée trouvée :</b> ${esc([old.p1,old.p2].filter(Boolean).join(' et ')||'équipe')} · ${Object.keys(old.solved||{}).length}/${NZ} zones · ${old.done?'terminée':'en cours'}</div>`:''}
+ <div class="grid2"><div><label for="p1">Prénom 1</label><input id="p1" autocomplete="off" maxlength="30"></div><div><label for="p2">Prénom 2 (si binôme)</label><input id="p2" autocomplete="off" maxlength="30"></div></div>
+ <label for="cl">Classe</label><input id="cl" value="1re CAP EPC" maxlength="30"></div>`,
+ [...(old&&old.started?[{t:'Reprendre ma partie',k:'g',f:()=>{S=Object.assign(fresh(),old);boot()}}]:[]),
+  {t:old&&old.started?'Nouvelle partie':'Commencer la mission',k:'p',keep:true,f:()=>{const p1=$('p1').value.trim();if(!p1){toast('Écris au moins un prénom.','no');$('p1').focus();return}
+   const v={p2:$('p2').value.trim(),cl:$('cl').value.trim()||'1re CAP EPC'};const mode=S&&S.mode==='aide'?'aide':'std';
+   const go=()=>{S=fresh();S.p1=p1;S.p2=v.p2;S.classe=v.cl;S.mode=mode;S.started=true;S.t0[0]=0;close();boot(true)};
+   if(old&&old.started)modal('<h2>Nouvelle partie ?</h2><p>L\'ancienne partie de ce poste sera remplacée.</p>',[{t:'Oui, nouvelle partie',k:'p',f:()=>setTimeout(go,20)},{t:'Annuler',f:()=>setTimeout(intro,20)}]);else go()}},
+  {t:'Espace enseignante',f:()=>setTimeout(teacher,30)}],true)}
+function boot(isNew){save();render();if(isNew)setTimeout(()=>ghost(Z[0].taunt),700);if(S.done)setTimeout(showBilan,200)}
+
+/* ============ DÉMARRAGE ============ */
+$('bSound').onclick=()=>{sound=!sound;$('bSound').textContent='Son : '+(sound?'oui':'non')};
+$('bCarnet').onclick=()=>{if(S&&S.started)showBilan()};
+setInterval(()=>{if(!S||!S.started||S.done)return;S.elapsed++;renderTop();if(rem()<=0&&!S.lateSaid){S.lateSaid=true;ghost("8 h ! Le magasin devait ouvrir… Continue, chaque seconde compte !")}if(S.elapsed%5===0)save()},1000);
+window.addEventListener('beforeunload',()=>{if(S&&S.started)save()});
+try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+S=fresh();render();intro();
+}
+</script>
+</body>
+</html>
